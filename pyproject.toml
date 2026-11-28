@@ -1,20 +1,20 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "pipeschrod"
-version = "1.1.5"
+version = "1.2.0"
 authors = [
-  { name="Dr. Yasser Mustafa", email="yasser.mustafan@gmail.com" },
+  { name="A. M. Yasser (Yasser Mustafa)", email="yasser.mustafan@gmail.com" },
 ]
-description = "Pipe-chained quantum bound-state solver: Matrix, Numerov, FGH, Salpeter"
+description = "Pipe-chained quantum bound-state solver: Matrix, Numerov, FD5, FGH, Salpeter"
 readme = "README.md"
 requires-python = ">=3.8"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Topic :: Scientific/Engineering :: Physics",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Education",
@@ -27,6 +27,9 @@ dependencies = [
     "streamlit>=1.20",
     "pandas>=1.3",
 ]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
 
 [project.urls]
 "Homepage" = "https://github.com/Yasser03/pipeschrod"
@@ -41,3 +44,6 @@ include = ["pipeschrod", "pipeschrod.*"]
 
 [tool.setuptools.package-data]
 "pipeschrod.dashboard" = ["*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

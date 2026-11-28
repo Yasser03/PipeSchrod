@@ -66,10 +66,13 @@ Choose from five industry-standard physical models:
 
 ### 3. **Numerical Solvers**
 Select one or more advanced numerical methods to compute the spectrum:
-*   **FGH (Fourier Grid Hamiltonian)**: High-precision spectral method (𝒪(h⁶)).
-*   **Matrix**: Fast 𝒪(h²) matrix discretization.
-*   **Numerov**: High-accuracy 𝒪(h⁴) integration method.
-*   **Spinless Salpeter**: Relativistic treatment for heavy systems.
+*   **Matrix** (default): 3-point finite difference, 𝒪(h²). The most accurate choice for Coulomb/Cornell potentials.
+*   **FGH (Fourier Grid Hamiltonian)**: Sine-basis Fourier grid; spectrally accurate for smooth potentials such as the harmonic oscillator.
+*   **Numerov**: Matrix Numerov, 𝒪(h⁴) for potentials regular at the origin.
+*   **FD5**: 5-point finite difference with ghost-point boundary correction, 𝒪(h⁴) for regular potentials.
+*   **Spinless Salpeter**: Relativistic kinetic energy √(m² + p²) for heavy systems.
+
+For potentials with a 1/r term (Coulomb, Cornell), every grid method converges as 𝒪(h²). For the Cornell model you can also pick a published parameter set from the *Published parameter set* menu.
 
 ### 4. **Visualization Suite**
 Explore your results through interactive tabs:
@@ -99,4 +102,4 @@ The PipeSchrod Interactive Lab is designed to make quantum mechanics exploration
 
 ---
 
-**Created by**: [Dr. Yasser Mustafa](https://www.linkedin.com/in/yasser-mustafa-ai/)
+**Created by**: [Dr. Yasser Mustafa (A. M. Yasser)](https://www.linkedin.com/in/yasser-mustafa-ai/)

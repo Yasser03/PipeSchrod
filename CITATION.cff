@@ -1,0 +1,229 @@
+cff-version: 1.2.0
+message: >-
+  If you use PipeSchrod, please cite the software and the papers describing
+  the methods and parameter sets you used (listed under "references").
+type: software
+title: "PipeSchrod: Pipe-chained matrix solvers for the radial Schrödinger and spinless Salpeter equations"
+version: 1.2.0
+date-released: "2026-11-28"
+license: MIT
+repository-code: "https://github.com/Yasser03/PipeSchrod"
+url: "https://pypi.org/project/pipeschrod/"
+abstract: >-
+  PipeSchrod solves two-body bound-state problems (quarkonium and other
+  systems) with matrix methods: the 3-point matrix method, matrix Numerov,
+  a 5-point stencil, a sine-basis Fourier grid Hamiltonian and the spinless
+  Salpeter equation, chained with a ">>" pipeline syntax. It includes the
+  Cornell potential with Gaussian-smeared hyperfine, spin-orbit and tensor
+  terms, and published charmonium and bottomonium parameter sets.
+keywords:
+  - quarkonium
+  - charmonium
+  - bottomonium
+  - Cornell potential
+  - Schrödinger equation
+  - spinless Salpeter equation
+  - matrix Numerov method
+  - Fourier grid Hamiltonian
+authors:
+  - family-names: Yasser
+    given-names: A. M.
+    alias: Yasser Mustafa
+references:
+  - type: article
+    title: "Spectra of quark-antiquark bound states via two derived QCD potentials"
+    authors:
+      - family-names: Ali
+        given-names: M. S.
+      - family-names: Yasser
+        given-names: A. M.
+      - family-names: Hassan
+        given-names: G. S.
+      - family-names: Moustakidis
+        given-names: Ch. C.
+    journal: Quantum Physics Letters
+    volume: 5
+    issue: 1
+    start: 7
+    end: 14
+    year: 2016
+    doi: 10.18576/qpl/050102
+    notes: "arXiv:1502.06569. Matrix method; potentials V1 and V2 (presets AliYasser2015_V1/V2)."
+  - type: article
+    title: "Comparison between two numerical schemes to study the spectra of charmed quarkonium"
+    authors:
+      - family-names: Yasser
+        given-names: A. M.
+      - family-names: Hassan
+        given-names: G. S.
+      - family-names: Elshamndy
+        given-names: Samah K.
+      - family-names: Ali
+        given-names: M. S.
+    year: 2020
+    identifiers:
+      - type: other
+        value: "arXiv:2010.07436"
+    notes: "Matrix method vs matrix Numerov; potential V3 (preset Yasser2020_V3)."
+  - type: article
+    title: "Charmonium properties"
+    authors:
+      - family-names: Nahool
+        given-names: T. A.
+      - family-names: Yasser
+        given-names: A. M.
+      - family-names: Anwar
+        given-names: M.
+      - family-names: Yahya
+        given-names: G. A.
+    journal: East European Journal of Physics
+    issue: 3
+    start: 31
+    end: 38
+    year: 2020
+    doi: 10.26565/2312-4334-2020-3-04
+  - type: article
+    title: "The spectrum of charmed quarkonium in non-relativistic quark model using matrix Numerov's method"
+    authors:
+      - family-names: Ali
+        given-names: M. S.
+      - family-names: Hassan
+        given-names: G. S.
+      - family-names: Abdelmonem
+        given-names: A. M.
+      - family-names: Elshamndy
+        given-names: Samah K.
+      - family-names: Elmasry
+        given-names: F.
+      - family-names: Yasser
+        given-names: A. M.
+    journal: Journal of Radiation Research and Applied Sciences
+    volume: 13
+    issue: 1
+    start: 226
+    end: 233
+    year: 2020
+    doi: 10.1080/16878507.2020.1723949
+  - type: article
+    title: "A new gate to Numerov's method"
+    authors:
+      - family-names: Yasser
+        given-names: A. M.
+      - family-names: Nahool
+        given-names: T. A.
+    journal: Open Access Journal of Physics
+    volume: 2
+    issue: 3
+    start: 1
+    end: 4
+    year: 2018
+    doi: 10.22259/2637-5826.0203001
+    notes: "Matrix form of Numerov's method."
+  - type: article
+    title: "A study of some properties of bottomonium"
+    authors:
+      - family-names: Yasser
+        given-names: A. M.
+      - family-names: Hassan
+        given-names: G. S.
+      - family-names: Nahool
+        given-names: T. A.
+    journal: Journal of Modern Physics
+    volume: 5
+    issue: 17
+    start: 1938
+    end: 1944
+    year: 2014
+    doi: 10.4236/jmp.2014.517188
+    notes: "Bottomonium with matrix Numerov; r_rms and beta (preset Yasser2014_bottomonium)."
+  - type: article
+    title: "Theoretical calculations for predicted states of heavy quarkonium via non-relativistic frame work"
+    authors:
+      - family-names: Yasser
+        given-names: A. M.
+      - family-names: Hassan
+        given-names: G. S.
+      - family-names: Nahool
+        given-names: T. A.
+    year: 2014
+    identifiers:
+      - type: other
+        value: "arXiv:1410.5005"
+  - type: article
+    title: "Bottomonia under effect three inspired QCD potentials in the framework of non-relativistic quark model"
+    authors:
+      - family-names: Hapareer
+        given-names: Moustafa Ismail
+      - family-names: Allosh
+        given-names: M.
+      - family-names: Hassan
+        given-names: G. S.
+      - family-names: Yasser
+        given-names: A. M.
+    journal: East European Journal of Physics
+    issue: 2
+    start: 348
+    end: 358
+    year: 2023
+    doi: 10.26565/2312-4334-2023-2-41
+    notes: "Potentials V_I, V_II, V_III (presets Hapareer2023_VI/VII/VIII)."
+  - type: article
+    title: "Matrix Numerov method for solving Schrödinger's equation"
+    authors:
+      - family-names: Pillai
+        given-names: Mohandas
+      - family-names: Goglio
+        given-names: Joshua
+      - family-names: Walker
+        given-names: Thad G.
+    journal: American Journal of Physics
+    volume: 80
+    issue: 11
+    start: 1017
+    end: 1019
+    year: 2012
+    doi: 10.1119/1.4748813
+  - type: article
+    title: "A novel discrete variable representation for quantum mechanical reactive scattering via the S-matrix Kohn method"
+    authors:
+      - family-names: Colbert
+        given-names: Daniel T.
+      - family-names: Miller
+        given-names: William H.
+    journal: The Journal of Chemical Physics
+    volume: 96
+    issue: 3
+    start: 1982
+    end: 1991
+    year: 1992
+    doi: 10.1063/1.462100
+    notes: "Sine-basis kinetic matrix used by the FGH and Salpeter solvers."
+  - type: article
+    title: "The Fourier grid Hamiltonian method for bound state eigenvalues and eigenfunctions"
+    authors:
+      - family-names: Marston
+        given-names: C. Clay
+      - family-names: Balint-Kurti
+        given-names: Gabriel G.
+    journal: The Journal of Chemical Physics
+    volume: 91
+    issue: 6
+    start: 3571
+    end: 3576
+    year: 1989
+    doi: 10.1063/1.456888
+  - type: article
+    title: "Higher charmonia"
+    authors:
+      - family-names: Barnes
+        given-names: T.
+      - family-names: Godfrey
+        given-names: S.
+      - family-names: Swanson
+        given-names: E. S.
+    journal: Physical Review D
+    volume: 72
+    issue: 5
+    year: 2005
+    doi: 10.1103/PhysRevD.72.054026
+    notes: "Spin-orbit and tensor operators of the Cornell pot_type=3 model."

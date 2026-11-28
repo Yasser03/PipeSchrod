@@ -4,16 +4,16 @@ core.py  —  PipeSchrod pipe-chain engine.
 Every >> call returns a new PipeSchrod, so chains are:
   • Immutable  : each step produces a fresh object; originals are unchanged.
   • Composable : any sub-chain can be stored and extended later.
-  • Lazy       : Solve() triggers computation; earlier steps only set state.
+  • Eager      : each step runs when it is applied (Solve computes, Plot draws).
 
 Internal state dict keys
 ------------------------
   m1, m2        quark masses          [GeV]
   L, S, J       quantum numbers
   pot_fn        callable V(r)
-  N             grid points
+  N             number of grid intervals (N−1 interior points)
   rmax          max radius            [GeV⁻¹]
-  r0            min radius            [GeV⁻¹]
+  r0            inner wall position   [GeV⁻¹]  (u(r0) = 0; default 0)
   methods       list of solver names to run
   results       dict  {method: SchrodResult}
   active        name of the "primary" result used by Plot / Export
@@ -57,6 +57,9 @@ class PipeSchrod:
                  L:   int   = 0,
                  S:   int   = 1,
                  J:   int   = 1):
+        _validate_quantum_numbers(L, S, J)
+        if m1 <= 0 or m2 <= 0:
+            raise ValueError(f"Masses must be positive, got m1={m1!r}, m2={m2!r}.")
         self._state: dict[str, Any] = {
             "m1"     : m1,
             "m2"     : m2,
@@ -66,11 +69,23 @@ class PipeSchrod:
             "pot_fn" : None,
             "N"      : 200,
             "rmax"   : 20.0,
-            "r0"     : 0.1,
+            "r0"     : 0.0,
             "methods": [],
             "results": {},
             "active" : None,
         }
+
+    @classmethod
+    def from_preset(cls, name: str, L: int = 0, S: int = 1, J: int = 1) -> "PipeSchrod":
+        """
+        Start a pipe from a published parameter set (masses + Cornell
+        potential), e.g. ``PipeSchrod.from_preset("Yasser2020_V3", L=1, S=1, J=2)``.
+        See ``pipeschrod.presets.PRESETS`` for the list and references.
+        """
+        from .presets import get_preset
+        from .steps import Cornell
+        p = get_preset(name)
+        return cls(m1=p["m"], m2=p["m"], L=L, S=S, J=J) >> Cornell.from_preset(name)
 
     # ── Pipe operator ─────────────────────────────────────────────────────────
 
@@ -161,6 +176,20 @@ class PipeSchrod:
             {rows}
           </table>
         </div>"""
+
+
+# ── Validation ────────────────────────────────────────────────────────────────
+
+def _validate_quantum_numbers(L: int, S: int, J: int) -> None:
+    """Two spin-½ constituents: S ∈ {0, 1}, L ≥ 0, |L − S| ≤ J ≤ L + S."""
+    for name, val in (("L", L), ("S", S), ("J", J)):
+        if int(val) != val or val < 0:
+            raise ValueError(f"{name} must be a non-negative integer, got {val!r}.")
+    if S not in (0, 1):
+        raise ValueError(f"S must be 0 or 1 for a quark-antiquark pair, got {S!r}.")
+    if not abs(L - S) <= J <= L + S:
+        raise ValueError(f"J={J} is not allowed for L={L}, S={S} "
+                         f"(need {abs(L - S)} ≤ J ≤ {L + S}).")
 
 
 # ── Base class for all pipe steps ─────────────────────────────────────────────

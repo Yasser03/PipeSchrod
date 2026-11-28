@@ -1,124 +1,173 @@
 # API Reference 📚
 
-Welcome to the comprehensive API Reference for `PipeSchrod`, the pipeline-based Python library for solving 1D Schrödinger and Salpeter equations.
+Welcome to the API Reference for `PipeSchrod`, the pipeline-based Python library for solving the radial Schrödinger and spinless Salpeter equations.
 
 > [!TIP]
 > **No installation required?** Explore the **PipeSchrod Lab** directly in your browser: [Launch Online](https://pipeschrod.streamlit.app/)
+
+All quantities are in natural units (ħ = c = 1): masses and energies in GeV, distances in GeV⁻¹ (1 GeV⁻¹ = 0.1973 fm). Eigenvalues are total masses, E = m₁ + m₂ + ε.
 
 ## Core Module: Base Initialization
 
 ### `PipeSchrod`
 Initializes the physical system and establishes the pipeline context.
 ```python
-PipeSchrod(m1, m2=None, L=0, n=0, name="System")
+PipeSchrod(m1=1.4495, m2=1.4495, L=0, S=1, J=1)
 ```
-- **`m1`** *(float)*: Mass of particle 1 (or the reduced mass if `m2` is Omitted) [GeV].
-- **`m2`** *(float, optional)*: Mass of particle 2 [GeV]. If provided, the effective mass μ = (m₁m₂)/(m₁+m₂) is calculated.
-- **`L`** *(int, default=0)*: Orbital angular momentum quantum number (centrifugal term).
-- **`n`** *(int, default=0)*: Principal quantum number (used for labeling).
-- **`name`** *(str, optional)*: A custom name for the system.
+- **`m1`, `m2`** *(float)*: Constituent masses [GeV]. The reduced mass is μ = m₁m₂/(m₁+m₂).
+- **`L`** *(int)*: Orbital angular momentum (centrifugal term L(L+1)/2μr²).
+- **`S`** *(int)*: Total spin, 0 or 1.
+- **`J`** *(int)*: Total angular momentum, |L−S| ≤ J ≤ L+S.
+
+Invalid quantum numbers or masses raise `ValueError`.
+
+### `PipeSchrod.from_preset`
+```python
+PipeSchrod.from_preset(name, L=0, S=1, J=1)
+```
+Starts a pipe with the masses and Cornell potential of a published parameter set (see [Presets](#presets)).
 
 ---
 
 ## Grid Configuration
 
 ### `Grid`
-Defines the spatial discretization of the coordinate r.
+Defines the radial discretisation (as in Ali & Yasser, arXiv:1502.06569).
 ```python
-Grid(N=200, rmax=20.0, r0=1e-5)
+Grid(N=200, rmax=20.0, r0=0.0)
 ```
-- **`N`** *(int)*: Number of grid points.
-- **`rmax`** *(float)*: Maximum coordinate extent [GeV⁻¹].
-- **`r0`** *(float)*: Origin cutoff to avoid potential singularities at r = 0.
+- **`N`** *(int)*: Number of grid intervals. The step is d = (rmax − r0)/N and the N−1 interior points are r_i = r0 + i·d.
+- **`rmax`** *(float)*: Outer wall [GeV⁻¹], where u(rmax) = 0.
+- **`r0`** *(float)*: Inner wall [GeV⁻¹], where u(r0) = 0. Keep the default 0 (the origin) unless you want a genuine hard core; the potential is never evaluated at r = 0.
 
 ---
 
 ## Potential Models
 
-These verbs inject a specific V(r) into the pipeline logic.
+These verbs inject a specific V(r) into the pipeline.
 
 ### `Cornell`
 Creates a Cornell potential, widely used in quarkonium models:
 
-$$V(r) = - \frac{4\alpha}{3r} + br$$
+$$V(r) = - \frac{4\alpha}{3r} + br + C$$
 ```python
-Cornell(alpha=0.5317, b=0.1497, pot_type=1)
+Cornell(alpha=0.5317, b=0.1497, C=0.0, pot_type=1, sigma=1.1412, perturbative=True)
+Cornell.from_preset("Yasser2020_V3")
 ```
 - **`alpha`** *(float)*: Strong coupling constant.
-- **`b`** *(float)*: String tension parameter.
-- **`pot_type`** *(int)*: Defines variants of the Coulomb and linear term combinations.
+- **`b`** *(float)*: String tension [GeV²].
+- **`C`** *(float)*: Constant shift [GeV].
+- **`pot_type`** *(int)*:
+  - `1`: Coulomb + linear.
+  - `2`: Type 1 + Gaussian-smeared hyperfine term 32πα/(9m₁m₂)·(σ/√π)³e^{−σ²r²}·⟨S₁·S₂⟩, in the Hamiltonian.
+  - `3`: Type 2 + spin-orbit and tensor terms (1/m₁m₂)[(2α/r³ − b/2r)⟨L·S⟩ + (4α/r³)⟨T⟩], added as first-order mass shifts.
+- **`sigma`** *(float)*: Gaussian smearing of the hyperfine term [GeV].
+- **`perturbative`** *(bool)*: Keep `True`. `False` puts the 1/r³ terms into the Hamiltonian, which is then unbounded below (³P₀ and ³P₁ collapse); a `RuntimeWarning` is raised.
+
+The spin operators are available as functions: `spin_spin_operator(S)`, `spin_orbit_operator(L, S, J)`, `tensor_operator(L, S, J)`. The spin-orbit and tensor forms are the equal-mass (quarkonium) ones.
 
 ### `Harmonic`
-Applies a generic Harmonic Oscillator potential:
+Applies a Harmonic Oscillator potential:
 
-$$V(r) = \frac{1}{2} m \omega^2 r^2$$
+$$V(r) = \frac{1}{2} \mu \omega^2 r^2$$
 ```python
-Harmonic(omega=1.0)
+Harmonic(omega=1.0, mass=None)
 ```
-- **`omega`** *(float)*: Angular frequency of the oscillator.
+- **`omega`** *(float)*: Angular frequency.
+- **`mass`** *(float, optional)*: Defaults to the reduced mass μ, giving E − (m₁+m₂) = ω(2n + L + 3/2).
 
 ### `Coulomb`
-Applies a strictly Coulombic potential target (Hydrogen-like):
+Applies a Coulomb potential (hydrogen-like):
 
-$$V(r) = - \frac{Z}{r}$$
+$$V(r) = - \frac{Z\alpha_{em}}{r}$$
 ```python
-Coulomb(Z=1.0)
+Coulomb(Z=1.0, alpha_em=1/137.036)
 ```
-- **`Z`** *(float)*: Effective atomic number or generic charge coefficient.
+- **`Z`**, **`alpha_em`** *(float)*: The coupling is Zα_em. The Bohr radius 1/(μZα_em) must fit well inside `rmax`.
 
 ### `WoodsSaxon`
 A standard phenomenological model for nucleons:
 
 $$V(r) = \frac{-V_0}{1 + \exp((r - R)/a)}$$
 ```python
-WoodsSaxon(V0=50.0, R=1.2, a=0.65)
+WoodsSaxon(V0=0.05, R=5.0, a=0.6)
 ```
-- **`V0`** *(float)*: Well depth.
-- **`R`** *(float)*: Nuclear radius.
-- **`a`** *(float)*: Surface thickness modifier.
+- **`V0`** *(float)*: Well depth [GeV].
+- **`R`** *(float)*: Nuclear radius [GeV⁻¹].
+- **`a`** *(float)*: Surface thickness [GeV⁻¹].
 
 ### `Morse`
-An accurate model for diatomic molecular vibrations:
+A model for diatomic molecular vibrations:
 
-$$V(r) = D_e (1 - e^{-a(r-r_e)})^2$$
+$$V(r) = D_e (1 - e^{-a(r-r_e)})^2 - D_e$$
 ```python
-Morse(De=1.0, re=1.0, a=1.0)
+Morse(De=0.3, re=2.0, a=0.5)
 ```
-- **`De`** *(float)*: Well depth (dissociation energy).
-- **`re`** *(float)*: Equilibrium bond length.
-- **`a`** *(float)*: Potential well width control.
+- **`De`** *(float)*: Well depth (dissociation energy) [GeV].
+- **`re`** *(float)*: Equilibrium distance [GeV⁻¹].
+- **`a`** *(float)*: Well width control [GeV].
+
+### Presets
+Published, self-consistent Cornell parameter sets (`pipeschrod.PRESETS`), each with its reference:
+
+| Name | System | m (GeV) | α_s | b (GeV²) | σ (GeV) | type | Source |
+|---|---|---|---|---|---|---|---|
+| `AliYasser2015_V1` | cc̄ | 1.4495 | 0.5317 | 0.1497 | — | 1 | arXiv:1502.06569 |
+| `AliYasser2015_V2` | cc̄ | 1.4399 | 0.4827 | 0.1488 | 1.2819 | 2 | arXiv:1502.06569; arXiv:2010.07436 |
+| `Yasser2020_V3` | cc̄ | 1.4619 | 0.4942 | 0.1446 | 1.1412 | 3 | arXiv:2010.07436; East Eur. J. Phys. 3, 31 (2020) |
+| `Yasser2014_bottomonium` | bb̄ | 4.8097 | 0.4036 | 0.1624 | 2.4948 | 3 | J. Mod. Phys. 5, 1938 (2014) |
+| `Hapareer2023_VI` | bb̄ | 4.7836 | 0.3811 | 0.1625 | — | 1 | East Eur. J. Phys. 2, 348 (2023) |
+| `Hapareer2023_VII` | bb̄ | 4.7916 | 0.3981 | 0.1671 | 2.8241 | 2 | East Eur. J. Phys. 2, 348 (2023) |
+| `Hapareer2023_VIII` | bb̄ | 4.8087 | 0.4040 | 0.1620 | 2.2927 | 3 | East Eur. J. Phys. 2, 348 (2023) |
 
 ---
 
 ## Numerical Solvers
 
 ### `Solve`
-Constructs and evaluates the Hamiltonian across the grid.
+Constructs and diagonalises the Hamiltonian on the grid.
 ```python
-Solve(*methods)
+Solve(*methods, leak_tol=1e-3)
 ```
-- **`*methods`** *(str)*: A sequence of solver names. Available options:
-  - `"Matrix"` (Standard Matrix method, 𝒪(h²))
-  - `"Numerov"` (Matrix Numerov, 𝒪(h⁴))
-  - `"FGH"` (Fourier Grid Hamiltonian, 𝒪(h⁶), highly convergent)
-  - `"Salpeter"` (Spinless Salpeter solving √(m² + p²))
-  - `"all"` (Solves using all available methods in parallel)
+- **`*methods`** *(str)*: One or more of:
+  - `"Matrix"`: 3-point finite difference, 𝒪(h²). The default, and the most accurate for Coulomb/Cornell potentials.
+  - `"Numerov"`: Matrix Numerov, −(1/2μ)B⁻¹A. 𝒪(h⁴) for potentials regular at r = 0 (𝒪(h³) for L ≥ 1).
+  - `"FD5"`: 5-point finite difference with ghost-point boundary correction, 𝒪(h⁴) for regular potentials.
+  - `"FGH"`: Fourier grid Hamiltonian in the sine basis (Colbert & Miller 1992). Spectral for smooth potentials.
+  - `"Salpeter"`: Spinless Salpeter, √(m₁²+p²) + √(m₂²+p²) with p² = p_r² + L(L+1)/r². Requires α ≤ 3/π for Cornell.
+  - `"all"`: Every method above.
+- **`leak_tol`** *(float)*: A state counts as bound only if less than this fraction of its probability lies in the outer 10 % of the grid.
+
+For potentials with a 1/r term every grid method converges as 𝒪(h²). The solver classes (`MatrixSolver`, `NumerovSolver`, `FD5Solver`, `FGHSolver`, `SalpeterSolver`) can be used directly: `MatrixSolver(N, rmax, r0, m1, m2, L, S, J).solve(V_fn)`.
+
+---
+
+## Results
+
+`pipe.result` (the last solved method) and `pipe["Matrix"]` return a `SchrodResult`:
+
+- **`bound_energies`**, **`binding_energies_mev`** (ε = E − m₁ − m₂), **`bound_psi`**, **`n_bound`**
+- **`bound_shifts`**: First-order spin-orbit + tensor shifts (type 3), or `None`.
+- **`continuum_threshold`**: m₁ + m₂ + V(∞), or ∞ for confining potentials.
+- **`mean_radius(n)`**, **`rms_radius(n)`** [GeV⁻¹], **`node_count(n)`**
+- **`beta(n)`**: Momentum-width coefficient √(2(n−1)+L+3/2)/r_rms [GeV].
+- **`psi_at_origin(n)`**: |R(0)|² [GeV³] from 2μ⟨dV/dr⟩ (S-waves). Note that |ψ(0)|² = |R(0)|²/4π. Returns NaN for Salpeter results.
+- **`summary_dict()`**: Everything above as a dictionary.
 
 ---
 
 ## Output and Diagnostics
 
 ### `Compare`
-Outputs a direct console-based comparison of eigenvalue results from multiple solvers.
+Prints a side-by-side comparison of eigenvalues from multiple solvers.
 ```python
-Compare(n_states=5)
+Compare(n_states=6)
 ```
-- **`n_states`** *(int)*: Limits how many bound states to print per solver.
 
 ### `Summary`
-Prints localized eigenvalue logic and details for the first active dataset within the pipe's result payload.
+Prints a summary panel and eigenvalue table for one result (default: last solved).
 ```python
-Summary(n_states=5)
+Summary(n_states=8, method=None)
 ```
 
 ---
@@ -128,34 +177,36 @@ Summary(n_states=5)
 ### `Plot`
 Triggers integrated `matplotlib` visualizations directly inline with your code.
 ```python
-Plot(*targets, save=None)
+Plot(*targets, n_states=4, save=None, show=True, method=None)
 ```
 - **`*targets`** *(str)*: Which plot components to generate:
-  - `"dashboard"`: A primary 4-panel breakdown.
-  - `"wavefunctions"`: Core 1st/2nd/3rd bound wavefunctions.
-  - `"densities"`: Plot of probability volume |u(r)|².
-  - `"potential"`: View V(r) and mapped Eigenstates.
-  - `"spectrum"`: Bar charts showing mass distributions.
-  - `"compare_wf"`: Overlaps `1S` wavefunction shapes across all tested solvers.
-  - `"compare_E"`: Group bar charts of resulting energy thresholds.
-  - `"all"`: Fires every single available plot type sequentially.
-- **`save`** *(str, optional)*: If provided, dictates the output folder to save the generated PNGs.
+  - `"dashboard"`: A 4-panel breakdown.
+  - `"wavefunctions"`: Normalised radial wavefunctions u(r).
+  - `"densities"`: Probability densities |u(r)|².
+  - `"potential"`: V_eff(r) with the levels E − (m₁+m₂) on the same energy scale.
+  - `"spectrum"`: Mass spectrum bar chart.
+  - `"compare_wf"`: 1S wavefunction from every solved method.
+  - `"compare_E"`: Grouped bar chart of the spectra.
+  - `"convergence"`: Ground-state energy vs N.
+  - `"sensitivity"`: Potential and E₁ vs α or b.
+  - `"all"`: Every plot above.
+- **`save`** *(str, optional)*: Output folder for the PNGs.
 
 ---
 
 ## Data Operations
 
 ### `Export`
-Bridges your calculated pipeline back into raw, usable data formats.
+Writes results to CSV or JSON.
 ```python
-Export(fmt, path=None)
+Export(fmt="csv", path=None, method=None)
 ```
-- **`fmt`** *(str)*: Output structure format. Available options:
-  - `"csv"` (General array output)
-  - `"json"` (Export results property map as JSON)
-  - `"csv_compare"` (Merge multi-solver results directly to CSV matrix)
-- **`path`** *(str)*: Target path filename (e.g. `"results.csv"`).
+- **`fmt`** *(str)*: Output format. Available options:
+  - `"csv"`: Eigenvalue table of one result.
+  - `"json"`: `summary_dict()` of one result.
+  - `"csv_compare"`: Multi-method comparison table.
+- **`path`** *(str)*: Target filename.
 
 ---
 
-**Created by**: [Dr. Yasser Mustafa](https://www.linkedin.com/in/yasser-mustafa-ai/)
+**Created by**: [Dr. Yasser Mustafa (A. M. Yasser)](https://www.linkedin.com/in/yasser-mustafa-ai/)

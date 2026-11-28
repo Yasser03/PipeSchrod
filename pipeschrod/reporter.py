@@ -31,7 +31,7 @@ class SchrodReporter:
             self._primary = result
         else:
             self._results = result
-            for m in ["FGH","Numerov","Matrix","Salpeter"]:
+            for m in ["Matrix","FGH","Numerov","FD5","Salpeter"]:
                 if m in result: self._primary = result[m]; break
             else: self._primary = next(iter(result.values()))
         self._con = Console() if _RICH else None
@@ -52,8 +52,8 @@ class SchrodReporter:
                 f"[bold cyan]μ         :[/] {res.mu:.6f} GeV",
                 f"[bold cyan]L, S, J   :[/] {res.L},  {res.S},  {res.J}",
                 f"[bold cyan]Grid N    :[/] {res.N}  "
-                f"(h = {res.h:.5f} GeV⁻¹,  rmax = {res.rmax} GeV⁻¹)",
-                f"[bold cyan]Threshold :[/] {res.threshold:.5f} GeV  (2m)",
+                f"(h = {res.h:.5f} GeV⁻¹,  r ∈ [{res.r0}, {res.rmax}] GeV⁻¹)",
+                f"[bold cyan]m₁+m₂     :[/] {res.threshold:.5f} GeV",
                 f"[bold cyan]Bound states:[/] {res.n_bound}",
                 f"[bold cyan]CPU time  :[/] {res.cpu_time*1000:.1f} ms",
             ]
@@ -83,7 +83,7 @@ class SchrodReporter:
                 header_style="bold cyan", show_lines=True)
             for col, sty in [("n","bold yellow"),("State","bold white"),
                               ("E (GeV)","cyan"),("E (MeV)","white"),
-                              ("B.E. (MeV)","green"),("Nodes","white"),
+                              ("E−m₁−m₂ (MeV)","green"),("Nodes","white"),
                               ("⟨r⟩ (GeV⁻¹)","white"),("rms (GeV⁻¹)","white")]:
                 t.add_column(col, style=sty, justify="center")
             for i in range(n):
@@ -99,7 +99,7 @@ class SchrodReporter:
             self._con.print(t)
         else:
             hdr = (f"{'n':>3} {'State':>6} {'E(GeV)':>12} {'E(MeV)':>10} "
-                   f"{'B.E.(MeV)':>11} {'Nodes':>6} {'<r>':>9} {'rms':>9}")
+                   f"{'E-m1-m2':>11} {'Nodes':>6} {'<r>':>9} {'rms':>9}")
             print(f"\n{'─'*len(hdr)}\n  {res.method}  ·  Eigenvalue Table")
             print(f"{'─'*len(hdr)}\n{hdr}\n{'─'*len(hdr)}")
             for i in range(n):
@@ -123,7 +123,7 @@ class SchrodReporter:
                 header_style="bold cyan", show_lines=True)
             t.add_column("n",     style="bold yellow", justify="center")
             t.add_column("State", style="bold white",  justify="center")
-            cols_c = {"Matrix":"cyan","Numerov":"green","FGH":"yellow","Salpeter":"magenta"}
+            cols_c = {"Matrix":"cyan","Numerov":"green","FD5":"blue","FGH":"yellow","Salpeter":"magenta"}
             for m in methods:
                 t.add_column(m, style=cols_c.get(m,"white"), justify="center")
             t.add_column("Δ (MeV)", style="red", justify="center")

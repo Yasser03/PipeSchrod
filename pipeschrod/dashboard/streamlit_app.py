@@ -11,6 +11,7 @@ from pipeschrod import PipeSchrod
 from pipeschrod.steps import (Cornell, Harmonic, Coulomb, WoodsSaxon, Morse, 
                                Grid, Solve, Summary)
 from pipeschrod.plotter import SchrodPlotter
+from pipeschrod.presets import PRESETS
 
 # --- PAGE CONFIG ---
 st.set_page_config(
@@ -62,16 +63,26 @@ pot_type_choice = st.sidebar.selectbox(
 pot_step = None
 if pot_type_choice == "Cornell":
     with st.sidebar.expander("Cornell Parameters", expanded=True):
-        alpha = st.number_input("Alpha (α)", value=0.5317, format="%.4f")
-        b = st.number_input("String Tension (b)", value=0.1497, format="%.4f")
-        v_type = st.number_input("Pot Type (1-3)", value=1, min_value=1, max_value=3)
-        pot_step = Cornell(alpha=alpha, b=b, pot_type=v_type)
-        st.caption("V(r) = -4α/3r + br")
+        preset = st.selectbox("Published parameter set", ["Custom"] + list(PRESETS))
+        if preset != "Custom":
+            pr = PRESETS[preset]
+            m1 = m2 = pr["m"]
+            pot_step = Cornell.from_preset(preset)
+            st.caption(f"m₁ = m₂ = {pr['m']} GeV, α = {pr['alpha']}, b = {pr['b']} GeV², "
+                       f"σ = {pr['sigma']} GeV, type {pr['pot_type']}  \n{pr['reference']}")
+        else:
+            alpha = st.number_input("Alpha (α)", value=0.5317, format="%.4f")
+            b = st.number_input("String Tension (b)", value=0.1497, format="%.4f")
+            v_type = st.number_input("Pot Type (1-3)", value=1, min_value=1, max_value=3)
+            sigma = st.number_input("Hyperfine smearing σ [GeV]", value=1.1412, format="%.4f")
+            pot_step = Cornell(alpha=alpha, b=b, pot_type=v_type, sigma=sigma)
+        st.caption("V(r) = -4α/3r + br  (type 2: + Gaussian hyperfine; "
+                   "type 3: + spin-orbit and tensor as first-order shifts)")
 
 elif pot_type_choice == "Harmonic":
     with st.sidebar.expander("Harmonic Parameters", expanded=True):
         omega = st.number_input("Omega (ω)", value=1.0, format="%.2f")
-        pot_step = Harmonic(omega=omega, mass=(m1*m2)/(m1+m2) if m1+m2 > 0 else 1.0)
+        pot_step = Harmonic(omega=omega)   # mass defaults to the reduced mass μ
         st.caption("V(r) = ½μω²r²")
 
 elif pot_type_choice == "Coulomb":
@@ -101,10 +112,11 @@ st.sidebar.header("🧮 Numerical Settings")
 with st.sidebar.expander("Grid Configuration"):
     N_points = st.slider("Number of Points (N)", 50, 500, 200)
     rmax = st.number_input("R Max [GeV⁻¹]", value=20.0, format="%.1f")
+    st.caption("N = number of grid intervals; walls (u = 0) at r = 0 and r = rmax.")
 
 st.sidebar.header("🚀 Solvers")
-available_solvers = ["FGH", "Matrix", "Numerov", "Salpeter"]
-selected_solvers = st.sidebar.multiselect("Select Methods", available_solvers, default=["FGH"])
+available_solvers = ["Matrix", "FGH", "Numerov", "FD5", "Salpeter"]
+selected_solvers = st.sidebar.multiselect("Select Methods", available_solvers, default=["Matrix"])
 
 # --- MAIN PAGE CONTENT ---
 st.title("PipeSchrod ⚛️ Simulation Dashboard")
@@ -117,7 +129,7 @@ Welcome to the **PipeSchrod Lab**. This interactive environment allows you to de
 
 *   **GitHub**: [Yasser03/PipeSchrod](https://github.com/Yasser03/PipeSchrod)
 *   **PyPI**: [pipeschrod](https://pypi.org/project/pipeschrod/)
-*   **Created by**: [Dr. Yasser Mustafa](https://www.linkedin.com/in/yasser-mustafa-ai/)
+*   **Created by**: [Dr. Yasser Mustafa (A. M. Yasser)](https://www.linkedin.com/in/yasser-mustafa-ai/)
 
 ---
 
@@ -138,18 +150,23 @@ if not selected_solvers:
 
 if st.sidebar.button("Run Simulation"):
     with st.status("Solving Schrödinger Equation...", expanded=True) as status:
-        st.write("Initializing Pipeline...")
-        pipe = PipeSchrod(m1=m1, m2=m2, L=L, S=S, J=J)
-        
-        st.write(f"Applying {pot_type_choice} Potential...")
-        pipe = pipe >> pot_step
-        
-        st.write("Configuring Grid...")
-        pipe = pipe >> Grid(N=N_points, rmax=rmax)
-        
-        st.write(f"Running Solvers: {', '.join(selected_solvers)}...")
-        pipe = pipe >> Solve(*selected_solvers)
-        
+        try:
+            st.write("Initializing Pipeline...")
+            pipe = PipeSchrod(m1=m1, m2=m2, L=int(L), S=int(S), J=int(J))
+
+            st.write(f"Applying {pot_type_choice} Potential...")
+            pipe = pipe >> pot_step
+
+            st.write("Configuring Grid...")
+            pipe = pipe >> Grid(N=N_points, rmax=rmax)
+
+            st.write(f"Running Solvers: {', '.join(selected_solvers)}...")
+            pipe = pipe >> Solve(*selected_solvers)
+        except ValueError as exc:
+            status.update(label="Invalid input", state="error", expanded=True)
+            st.error(str(exc))
+            st.stop()
+
         status.update(label="Simulation Complete!", state="complete", expanded=False)
 
     res_dict = pipe.results
@@ -165,11 +182,11 @@ if st.sidebar.button("Run Simulation"):
         df = pd.DataFrame({
             "State": [res.state_label(i) for i in range(res.n_bound)],
             "Energy (GeV)": [res.bound_energies[i] for i in range(res.n_bound)],
-            "Binding E (MeV)": [res.binding_energies_mev[i] for i in range(res.n_bound)],
+            "E − m₁ − m₂ (MeV)": [res.binding_energies_mev[i] for i in range(res.n_bound)],
             "RMS Radius (GeV⁻¹)": [res.rms_radius(i) for i in range(res.n_bound)],
             "Nodes": [res.node_count(i) for i in range(res.n_bound)]
         })
-        st.dataframe(df.style.format({"Energy (GeV)": "{:.6f}", "Binding E (MeV)": "{:.2f}", "RMS Radius (GeV⁻¹)": "{:.4f}"}), use_container_width=True)
+        st.dataframe(df.style.format({"Energy (GeV)": "{:.6f}", "E − m₁ − m₂ (MeV)": "{:.2f}", "RMS Radius (GeV⁻¹)": "{:.4f}"}), use_container_width=True)
         
         col_m1, col_m2, col_mu = st.columns(3)
         col_m1.metric("m1", f"{m1} GeV")
@@ -220,7 +237,8 @@ if st.sidebar.button("Run Simulation"):
             for i in range(min(4, res.n_bound)):
                 row = {"State": res.state_label(i)}
                 for m in selected_solvers:
-                    row[m] = res_dict[m].bound_energies[i]
+                    rm = res_dict[m]
+                    row[m] = rm.bound_energies[i] if i < rm.n_bound else None
                 comp_data.append(row)
             st.table(pd.DataFrame(comp_data))
         else:
@@ -267,6 +285,6 @@ else:
     ### Quick Guide:
     1. **System Config**: Set the masses of the particles (e.g., 1.45 GeV for Charm quarks).
     2. **Potential**: Choose a physical model. **Cornell** is standard for quarkonium.
-    3. **Numerical Settings**: FGH is usually the most accurate solver.
+    3. **Numerical Settings**: "Matrix" is the most accurate for Coulomb/Cornell potentials; "FGH" is spectrally accurate for smooth potentials such as the harmonic oscillator.
     4. **Tabs**: Once solved, flip through the tabs to see different physical properties.
     """)
