@@ -1,7 +1,9 @@
 """
 validate_physics.py  —  Reproducible theory/maths validation of PipeSchrod.
 
-Every number quoted in docs/THEORY_REVIEW.md is produced by this script.
+Every number quoted in docs/THEORY_REVIEW.md is produced by this script;
+section 10 checks the code against the author's published tables
+(docs/PAPERS_CROSSCHECK.md).
 Each check compares the library against the *theoretically correct*
 expectation (exact spectra, converged references, textbook formulas) and
 prints PASS / FAIL.  After fixes are applied it doubles as a regression
@@ -276,6 +278,61 @@ def main() -> int:
     err = abs(lowest(MatrixSolver, harmonic(1, 1), 400, 10.0, 2.0) - 1.5)
     check(err < 2e-4, "Matrix (FD3) on 3D HO with consistent grid",
           f"|E - 1.5| = {err:.1e}")
+
+    # ── 10. Fidelity to the author's published tables ──────────────────────
+    # See docs/PAPERS_CROSSCHECK.md.  Grid convention used in all of the
+    # papers: d = (Rmax - Rmin)/N, r_i = Rmin + i*d, i = 1..N-1, Rmin = 0,
+    # Rmax = 20 GeV^-1 (labelled "20 Fermi" in the papers).
+    section("10. Reproduction of the author's published tables")
+
+    # Ali & Yasser, arXiv:1502.06569, Table 2, potential V1 = repo defaults
+    for N, paper in [(50, [3.0448, 3.6433]), (100, [3.0429, 3.6462])]:
+        res = (PipeSchrod(m1=M_C, m2=M_C) >> Cornell(alpha=ALPHA, b=B)
+               >> Grid(N=N, rmax=20.0) >> Solve("Matrix")).result
+        got = res.bound_energies[:2]
+        check(np.allclose(got, paper, atol=3e-4),
+              f"Ali & Yasser 2015 Table 2 (V1, grid {N}x{N}) via the pipe API",
+              f"paper 1S/2S {paper} ; repo {np.round(got, 4)}")
+
+    # Yasser et al., arXiv:2010.07436, Table 14, potential V2, N = 200
+    mV2, aV2, bV2, sV2 = 1.4399, 0.4827, 0.1488, 1.2819
+    for (L, S, J, k, lab, paper) in [(0, 1, 1, 0, "J/psi", 3.0955), (0, 0, 0, 0, "eta_c", 2.9881),
+                                     (1, 1, 2, 0, "chi_c(1P)", 3.5054), (2, 1, 3, 0, "1D", 3.7809)]:
+        V = cornell(aV2, bV2, m1=mV2, m2=mV2, L=L, S=S, J=J, pot_type=2, sigma=sV2)
+        mat = np.sort(MatrixSolver(N=200, rmax=20, m1=mV2, m2=mV2, L=L, S=S, J=J)
+                      .solve(V).energies)[k]
+        num = np.sort(NumerovSolver(N=200, rmax=20, m1=mV2, m2=mV2, L=L, S=S, J=J)
+                      .solve(V).energies)[k]
+        check(abs(mat - paper) < 1e-4,
+              f"2020 Table 14 V2 {lab}: Matrix column",
+              f"paper {paper:.4f} ; repo Matrix {mat:.4f} ; repo Numerov {num:.4f}")
+    print("  [INFO] Table 14's Numerov P/D entries (3.9926, 3.8952) are reproduced only\n"
+          "         with centrifugal l(l+1)/r^2 (missing 1/2mu); a correct Numerov agrees\n"
+          "         with the Matrix column to < 1 MeV, as the lines above show.")
+
+    # EEJP 2020 / 2010.07436 potential V3: spin-orbit + tensor as first-order
+    # mass shifts (as both papers state), BGS tensor with 1/m^2, T=0 for S=0.
+    mV3, aV3, bV3, sV3 = 1.4619, 0.4942, 0.1446, 1.1412
+    kw = dict(N=200, rmax=20, m1=mV3, m2=mV3, L=1)
+    trip = MatrixSolver(S=1, J=2, **kw).solve(
+        cornell(aV3, bV3, m1=mV3, m2=mV3, L=1, S=1, J=2, pot_type=2, sigma=sV3))
+    sing = MatrixSolver(S=0, J=1, **kw).solve(
+        cornell(aV3, bV3, m1=mV3, m2=mV3, L=1, S=0, J=1, pot_type=2, sigma=sV3))
+    i0 = np.argsort(trip.energies)[0]
+    u, rr, hh = trip.psi[i0], trip.r, trip.h
+    A_ls = np.sum(u * u * (2 * aV3 / rr**3 - bV3 / (2 * rr))) * hh / mV3**2
+    T_t = np.sum(u * u * 4 * aV3 / rr**3) * hh / mV3**2
+    E0 = trip.energies[i0]
+    expect = {"3P0": E0 - 2 * A_ls - T_t / 3, "3P1": E0 - A_ls + T_t / 6,
+              "3P2": E0 + A_ls - T_t / 30, "1P1": np.sort(sing.energies)[0]}
+    for (S, J, lab) in [(1, 0, "3P0"), (1, 1, "3P1"), (1, 2, "3P2"), (0, 1, "1P1")]:
+        p3 = (PipeSchrod(m1=mV3, m2=mV3, L=1, S=S, J=J)
+              >> Cornell(alpha=aV3, b=bV3, pot_type=3) >> Grid(N=200, rmax=20) >> Solve("Matrix"))
+        got = p3.result.bound_energies[0]
+        check(abs(got - expect[lab]) < 1e-3,
+              f"V3 {lab}: pot_type=3 equals first-order (perturbative) BGS",
+              f"repo {got:.4f} ; perturbative {expect[lab]:.4f} GeV "
+              f"(EEJP 2020 Table 2 prints the repo value; no 3P0 row)")
 
     # ── summary ─────────────────────────────────────────────────────────────
     n_fail = sum(not ok for ok, _ in _results)
