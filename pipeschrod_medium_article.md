@@ -46,10 +46,7 @@ The benchmark throughout is **charmonium**, the cc̄ family discovered with the 
 
 For two particles in a central potential V(r), writing ψ = (u(r)/r) Y<sub>LM</sub> separates the angles and leaves a one-dimensional problem for the reduced radial function u(r):
 
-$$
--\frac{1}{2\mu}\frac{d^2u}{dr^2} + \left[\frac{L(L+1)}{2\mu r^2} + V(r)\right]u(r) = \varepsilon\,u(r),
-\qquad \mu = \frac{m_1 m_2}{m_1+m_2}
-$$
+<p align="center">−(1/2μ) d²u/dr² + [L(L+1)/(2μr²) + V(r)] u(r) = ε u(r),&emsp;&emsp;μ = m₁m₂/(m₁+m₂)</p>
 
 in natural units (ħ = c = 1; energies in GeV, distances in GeV⁻¹, with 1 GeV⁻¹ = 0.1973 fm). PipeSchrod reports total masses, E = m₁ + m₂ + ε. Bound states obey u(0) = 0 and u(∞) = 0.
 
@@ -57,7 +54,7 @@ in natural units (ħ = c = 1; energies in GeV, distances in GeV⁻¹, with 1 GeV
 
 One-gluon exchange gives a colour-Coulomb attraction at short distance; the colour flux tube gives linear confinement at long distance:
 
-$$V(r) = -\frac{4\alpha}{3r} + b\,r + C$$
+<p align="center">V(r) = −4α/(3r) + br + C</p>
 
 where 4/3 is the SU(3) colour factor of a quark–antiquark singlet.
 
@@ -67,11 +64,11 @@ where 4/3 is the SU(3) colour factor of a quark–antiquark singlet.
 
 ### The grid
 
-All five methods use the grid of Ali & Yasser (2015). The interval [0, rₘₐₓ] is divided into N steps of size d = rₘₐₓ/N, and u is sampled at the N−1 interior points:
+All five methods use the grid of Ali & Yasser (2015). The interval [0, r<sub>max</sub>] is divided into N steps of size d = r<sub>max</sub>/N, and u is sampled at the N−1 interior points:
 
-$$r_i = i\,d, \qquad i = 1, \dots, N-1, \qquad u(0) = u(r_{\max}) = 0$$
+<p align="center">rᵢ = i·d,&emsp;&emsp;i = 1, …, N−1,&emsp;&emsp;u(0) = u(r<sub>max</sub>) = 0</p>
 
-The boundary conditions are therefore built in exactly at r = 0 and r = rₘₐₓ, and the potential is never evaluated at the singular point r = 0. The Hamiltonian becomes an (N−1)×(N−1) matrix whose eigenvalues are the spectrum and whose eigenvectors are u(rᵢ). The methods differ only in how they represent the kinetic operator −d²/dr².
+The boundary conditions are therefore built in exactly at r = 0 and r = r<sub>max</sub>, and the potential is never evaluated at the singular point r = 0. The Hamiltonian becomes an (N−1)×(N−1) matrix whose eigenvalues are the spectrum and whose eigenvectors are u(rᵢ). The methods differ only in how they represent the kinetic operator −d²/dr².
 
 ## 3. Introducing PipeSchrod
 
@@ -105,14 +102,11 @@ chi_c0.result.bound_energies[0]   # 3.4409 GeV
 
 The most direct approach replaces the second derivative by the three-point central difference:
 
-$$\frac{d^2u}{dr^2}\bigg|_{r_i} \approx \frac{u_{i+1} - 2u_i + u_{i-1}}{d^2} + \mathcal{O}(d^2)$$
+<p align="center">d²u/dr² |<sub>rᵢ</sub> ≈ (uᵢ₊₁ − 2uᵢ + uᵢ₋₁)/d² + 𝒪(d²)</p>
 
 The Hamiltonian is tridiagonal:
 
-$$
-H_{ii} = m_1 + m_2 + \frac{1}{\mu d^2} + V(r_i) + \frac{L(L+1)}{2\mu r_i^2},
-\qquad H_{i,i\pm1} = -\frac{1}{2\mu d^2}
-$$
+<p align="center">Hᵢᵢ = m₁ + m₂ + 1/(μd²) + V(rᵢ) + L(L+1)/(2μrᵢ²),&emsp;&emsp;H<sub>i,i±1</sub> = −1/(2μd²)</p>
 
 ```python
 pipe = base >> Solve("Matrix")
@@ -124,11 +118,11 @@ pipe = base >> Solve("Matrix")
 
 Numerov's method integrates u″ = f(r) u with a local error of 𝒪(d⁶) per step, using the three-point relation
 
-$$\frac{u_{i+1} - 2u_i + u_{i-1}}{d^2} = \frac{u''_{i+1} + 10\,u''_i + u''_{i-1}}{12} + \mathcal{O}(d^4)$$
+<p align="center">(uᵢ₊₁ − 2uᵢ + uᵢ₋₁)/d² = (u″ᵢ₊₁ + 10u″ᵢ + u″ᵢ₋₁)/12 + 𝒪(d⁴)</p>
 
 Writing A = tridiag(1, −2, 1)/d² and B = tridiag(1, 10, 1)/12 gives A u = B u″, i.e. u″ ≈ B⁻¹A u. The matrix Numerov Hamiltonian (Pillai, Goglio & Walker 2012; Yasser & Nahool 2018) is
 
-$$H = (m_1 + m_2) - \frac{1}{2\mu}\,B^{-1}A + \operatorname{diag}\!\left[V(r_i) + \frac{L(L+1)}{2\mu r_i^2}\right]$$
+<p align="center">H = (m₁ + m₂) − (1/(2μ)) B⁻¹A + diag[V(rᵢ) + L(L+1)/(2μrᵢ²)]</p>
 
 A and B commute, so B⁻¹A is symmetric; it is dense but decays rapidly away from the diagonal (Figure 3).
 
@@ -142,7 +136,7 @@ pipe = base >> Solve("Numerov")
 
 The five-point central difference
 
-$$u''_i \approx \frac{-u_{i+2} + 16u_{i+1} - 30u_i + 16u_{i-1} - u_{i-2}}{12\,d^2} + \mathcal{O}(d^4)$$
+<p align="center">u″ᵢ ≈ (−uᵢ₊₂ + 16uᵢ₊₁ − 30uᵢ + 16uᵢ₋₁ − uᵢ₋₂)/(12d²) + 𝒪(d⁴)</p>
 
 gives a pentadiagonal Hamiltonian. Near the walls the stencil reaches one point beyond the grid. Setting that ghost value to zero, as a plain truncation does, injects an error that makes S-wave eigenvalues converge only as 𝒪(d). The correct ghost value follows from the parity of the regular solution, u ∝ rᴸ⁺¹ f(r²), which gives u₋₁ = (−1)ᴸ⁺¹ u₁. PipeSchrod applies this correction:
 
@@ -154,16 +148,12 @@ With it, the stencil converges as 𝒪(d⁴) for smooth potentials, and as 𝒪(
 
 ## 7. Method 4 — The Fourier Grid Hamiltonian
 
-The Fourier grid Hamiltonian (Marston & Balint-Kurti 1989) evaluates the kinetic energy in momentum space, where it is diagonal, and transforms back. For a radial problem the natural basis is the set of box eigenfunctions sin(kπr/rₘₐₓ), which vanish at both walls. The resulting kinetic matrix (Colbert & Miller 1992) is dense and known in closed form:
+The Fourier grid Hamiltonian (Marston & Balint-Kurti 1989) evaluates the kinetic energy in momentum space, where it is diagonal, and transforms back. For a radial problem the natural basis is the set of box eigenfunctions sin(kπr/r<sub>max</sub>), which vanish at both walls. The resulting kinetic matrix (Colbert & Miller 1992) is dense and known in closed form:
 
-$$
-\left(p^2\right)_{ij} = \frac{\pi^2}{2r_{\max}^2}\,(-1)^{i-j}
-\left[\frac{1}{\sin^2\!\frac{\pi(i-j)}{2N}} - \frac{1}{\sin^2\!\frac{\pi(i+j)}{2N}}\right],
-\qquad
-\left(p^2\right)_{ii} = \frac{\pi^2}{2r_{\max}^2}\left[\frac{2N^2+1}{3} - \frac{1}{\sin^2\!\frac{\pi i}{N}}\right]
-$$
+<p align="center">(p²)ᵢⱼ = (π²/(2r<sub>max</sub>²)) (−1)<sup>i−j</sup> [1/sin²(π(i−j)/(2N)) − 1/sin²(π(i+j)/(2N))]&ensp;(i ≠ j),<br>
+(p²)ᵢᵢ = (π²/(2r<sub>max</sub>²)) [(2N² + 1)/3 − 1/sin²(πi/N)]</p>
 
-with H = (m₁+m₂) + p²/(2μ) + diag(V<sub>eff</sub>). Its eigenvalues are exactly (kπ/rₘₐₓ)², k = 1,…,N−1: the free particle in a box is solved without error.
+with H = (m₁+m₂) + p²/(2μ) + diag(V<sub>eff</sub>). Its eigenvalues are exactly (kπ/r<sub>max</sub>)², k = 1,…,N−1: the free particle in a box is solved without error.
 
 ```python
 pipe = base >> Solve("FGH")
@@ -179,10 +169,7 @@ pipe = base >> Solve("FGH")
 
 For fast-moving quarks the kinetic energy p²/(2μ) should be replaced by its relativistic form:
 
-$$
-H = \sqrt{m_1^2 + p^2} + \sqrt{m_2^2 + p^2} + V(r),
-\qquad p^2 = -\frac{d^2}{dr^2} + \frac{L(L+1)}{r^2}
-$$
+<p align="center">H = √(m₁² + p²) + √(m₂² + p²) + V(r),&emsp;&emsp;p² = −d²/dr² + L(L+1)/r²</p>
 
 The square root of a differential operator is non-local. PipeSchrod builds p² in the FGH sine basis, *including* the centrifugal term, and diagonalises it, p² = U diag(k²) Uᵀ. It then forms the kinetic matrix U diag(√(m₁²+k²) + √(m₂²+k²))Uᵀ, to which V(r) is added.
 
@@ -219,7 +206,7 @@ Figure 4 shows how the error of the lowest level falls with N for a smooth poten
 
 ## 10. Charmonium Results
 
-All five methods applied to the V1 charmonium model on the grid N = 200, rₘₐₓ = 20 GeV⁻¹:
+All five methods applied to the V1 charmonium model on the grid N = 200, r<sub>max</sub> = 20 GeV⁻¹:
 
 | State | Spin-averaged PDG | Matrix | Numerov | FD5 | FGH | Converged | Salpeter |
 |---|---|---|---|---|---|---|---|
@@ -239,24 +226,21 @@ Masses in GeV. "Converged" is the N → ∞ Schrödinger value; the Salpeter col
 
 *Figure 5. Left: the first four S-wave functions u(r) (matrix method); the n-th state has n−1 nodes. Right: the 1S from all five solvers. The four Schrödinger methods are indistinguishable, and the Salpeter state is more compact, because relativistic kinematics binds more strongly.*
 
-Observables of the 1S state (matrix method, N = 200): ⟨r⟩ = 1.838 GeV⁻¹ (0.363 fm), rᵣₘₛ = 2.061 GeV⁻¹ (0.407 fm), momentum width β = √(3/2) / rᵣₘₛ = 0.594 GeV, and |R(0)|² = 2μ⟨dV/dr⟩ = 1.298 GeV³.
+Observables of the 1S state (matrix method, N = 200): ⟨r⟩ = 1.838 GeV⁻¹ (0.363 fm), r<sub>rms</sub> = 2.061 GeV⁻¹ (0.407 fm), momentum width β = √(3/2) / r<sub>rms</sub> = 0.594 GeV, and |R(0)|² = 2μ⟨dV/dr⟩ = 1.298 GeV³.
 
 ## 11. Spin-Dependent Forces
 
 To split the multiplets, the potential needs the spin-dependent terms of one-gluon exchange plus scalar confinement (Barnes, Godfrey & Swanson 2005). PipeSchrod's `pot_type=2` adds the Gaussian-smeared contact hyperfine term to the zeroth-order Hamiltonian:
 
-$$
-V_{SS}(r) = \frac{32\pi\alpha}{9m_1m_2}\left(\frac{\sigma}{\sqrt\pi}\right)^3 e^{-\sigma^2r^2}\,\langle\mathbf S_1\cdot\mathbf S_2\rangle,
-\qquad \langle\mathbf S_1\cdot\mathbf S_2\rangle = \tfrac12S(S+1) - \tfrac34
-$$
+<p align="center">V<sub>SS</sub>(r) = (32πα/(9m₁m₂)) (σ/√π)³ e<sup>−σ²r²</sup> ⟨𝐒₁·𝐒₂⟩,&emsp;&emsp;⟨𝐒₁·𝐒₂⟩ = ½S(S+1) − ¾</p>
 
 `pot_type=3` also adds the spin-orbit and tensor terms,
 
-$$V_1(r) = \frac{1}{m_1m_2}\left[\left(\frac{2\alpha}{r^3} - \frac{b}{2r}\right)\langle\mathbf L\cdot\mathbf S\rangle + \frac{4\alpha}{r^3}\langle T\rangle\right],$$
+<p align="center">V₁(r) = (1/(m₁m₂)) [(2α/r³ − b/(2r)) ⟨𝐋·𝐒⟩ + (4α/r³) ⟨T⟩]</p>
 
 with ⟨𝐋·𝐒⟩ = ½[J(J+1) − L(L+1) − S(S+1)], and the tensor operator non-zero only for spin triplets with L > 0:
 
-$$\langle T\rangle = -\frac{L}{6(2L+3)}\ (J=L+1),\qquad \frac16\ (J=L),\qquad -\frac{L+1}{6(2L-1)}\ (J=L-1)$$
+<p align="center">⟨T⟩ = −L/(6(2L+3))&ensp;(J = L+1),&emsp;&emsp;⅙&ensp;(J = L),&emsp;&emsp;−(L+1)/(6(2L−1))&ensp;(J = L−1)</p>
 
 These 1/r³ terms come from a 1/m² expansion and are attractive in some channels. Put into the Hamiltonian, they overwhelm the centrifugal barrier and drive the energy to −∞ (a ³P₀ "state" at −59 GeV on a 200-point grid). They are therefore added, as in the papers, as **first-order mass shifts** ΔE = ⟨u|V₁|u⟩ on top of the zeroth-order (type 2) solution.
 
@@ -329,7 +313,7 @@ r.bound_energies, r.bound_shifts, r.rms_radius(0), r.beta(0), r.psi_at_origin(0)
 
 An earlier version of this article accompanied PipeSchrod 1.1. A theory review of the package against exact benchmarks and against the published papers led to these corrections, which are reflected throughout the text above:
 
-- **Grid.** Version 1.1 placed the inner wall at r₀ − d with a fixed r₀ = 0.1 GeV⁻¹. That was correct only for N = 200, rₘₐₓ = 20; other grids were off by up to 1.7 GeV (N = 50), with errors that grew as N increased past 200. Version 1.2 uses the papers' grid, with walls exactly at 0 and rₘₐₓ.
+- **Grid.** Version 1.1 placed the inner wall at r₀ − d with a fixed r₀ = 0.1 GeV⁻¹. That was correct only for N = 200, r<sub>max</sub> = 20; other grids were off by up to 1.7 GeV (N = 50), with errors that grew as N increased past 200. Version 1.2 uses the papers' grid, with walls exactly at 0 and r<sub>max</sub>.
 - **Methods.** The solver called "FGH" in version 1.1 was a truncated five-point stencil, which converged only as 𝒪(d) for S-waves. It is now `FD5` with the correct ghost points, and `FGH` is a genuine sine-basis Fourier grid Hamiltonian. The 𝒪(d⁶) claim was withdrawn: no uniform-grid method beats 𝒪(d²) for a 1/r potential.
 - **Results.** The earlier results table (1S ≈ 3.10 GeV for all methods) could not be reproduced by the code; the tables above are generated and tested. The relativistic shift is about 78 MeV for the 1S, not 15 MeV.
 - **Spin-dependent terms.** These are now first-order shifts with the corrected tensor operator (1/(m₁m₂) factor, sign for J = L−1, zero for singlets). In the Salpeter equation the centrifugal term moved inside the square root.

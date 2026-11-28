@@ -4,14 +4,14 @@
 
 **Method:** every claim was tested numerically against
 1. exact spectra (3D harmonic oscillator, hydrogen-like Coulomb),
-2. a converged reference for the flagship Cornell charmonium model (3-point finite differences at N = 4000, 8001, 16003 plus two Richardson steps, stable to < 10⁻⁹ GeV and independent of rₘₐₓ = 20 or 30 GeV⁻¹), and
+2. a converged reference for the flagship Cornell charmonium model (3-point finite differences at N = 4000, 8001, 16003 plus two Richardson steps, stable to < 10⁻⁹ GeV and independent of r<sub>max</sub> = 20 or 30 GeV⁻¹), and
 3. the published spin-dependent potential formulas (Barnes, Godfrey & Swanson, *PRD* 72, 054026 (2005), hereafter **BGS**).
 
 **Reproduce:** `MPLBACKEND=Agg python validation/validate_physics.py`. It takes about 10 s, prints PASS/FAIL for every item below and exits with the number of failures. Sections 1–9 cover this review; section 10 covers the papers cross-check.
 
 > **Status (core physics fixes applied; see [`CHANGELOG.md`](../CHANGELOG.md)).** The findings below describe v1.1.5. Before the fixes the script reported 14 passed, 42 failed; it now reports **61 passed, 0 failed**, and `pytest` (46 tests) passes.
 > - **Fixed:**
->   - A1: the papers' grid, with walls at r₀ = 0 and rₘₐₓ.
+>   - A1: the papers' grid, with walls at r₀ = 0 and r<sub>max</sub>.
 >   - A2: "FGH" is now a genuine sine-basis FGH, and the 5-point stencil is `FD5` with ghost points.
 >   - A3/A4: the documented orders now match measurements.
 >   - B1/B2: perturbative spin-orbit and tensor terms, with the corrected tensor.
@@ -24,7 +24,7 @@
 >   - Unequal-mass spin-dependent terms (B3).
 >   - Richardson extrapolation, banded solvers and the other P1–P3 items.
 
-> **Update:** see [`PAPERS_CROSSCHECK.md`](PAPERS_CROSSCHECK.md) for a cross-check of the repo against the author's published papers (arXiv:1410.5005, 1502.06569, 2010.07436; J. Mod. Phys. 2014; Open Access J. Phys. 2018; East Eur. J. Phys. 2020 and 2023). The papers confirm A1, B1 and B2: their grid puts the walls at 0 and Rₘₐₓ, they treat spin-orbit and tensor terms perturbatively, and they include 1/m² and the minus sign in the tensor term. That document's §6 supersedes the priority list in §F below.
+> **Update:** see [`PAPERS_CROSSCHECK.md`](PAPERS_CROSSCHECK.md) for a cross-check of the repo against the author's published papers (arXiv:1410.5005, 1502.06569, 2010.07436; J. Mod. Phys. 2014; Open Access J. Phys. 2018; East Eur. J. Phys. 2020 and 2023). The papers confirm A1, B1 and B2: their grid puts the walls at 0 and R<sub>max</sub>, they treat spin-orbit and tensor terms perturbatively, and they include 1/m² and the minus sign in the tensor term. That document's §6 supersedes the priority list in §F below.
 
 Converged reference, Cornell type 1 (α = 0.5317, b = 0.1497 GeV², m<sub>c</sub> = 1.4495 GeV, L = 0):
 
@@ -43,7 +43,7 @@ The pipeline design is clean, and several pieces are correct: the 3-point Matrix
 
 | # | Severity | Finding | Evidence |
 |---|---|---|---|
-| A1 | 🔴 Critical | The Dirichlet wall sits at r = r₀ − h, not at r = 0. It is only correct for the single combination N = 200, rₘₐₓ = 20, r₀ = 0.1. | Cornell 1S error: −1725 MeV (N=50), −132 MeV (N=100), **+0.15 MeV (N=200)**, +37 MeV (N=400), +53 MeV (N=800). Error *grows* with N. |
+| A1 | 🔴 Critical | The Dirichlet wall sits at r = r₀ − h, not at r = 0. It is only correct for the single combination N = 200, r<sub>max</sub> = 20, r₀ = 0.1. | Cornell 1S error: −1725 MeV (N=50), −132 MeV (N=100), **+0.15 MeV (N=200)**, +37 MeV (N=400), +53 MeV (N=800). Error *grows* with N. |
 | A2 | 🔴 Critical | "FGH (𝒪(h⁶))" is neither FGH nor 𝒪(h⁶). It is a 5-point finite-difference stencil, truncated so that it converges at **𝒪(h)** for S-waves. | Observed order 1.00 on HO, Coulomb and Cornell. It is the *least* accurate solver at N=200 (6.8 MeV off; Matrix is 0.15 MeV off). |
 | A3 | 🟠 High | Numerov is 𝒪(h⁴) only for potentials that are regular at r = 0 with L = 0. It is 𝒪(h²) for Coulomb/Cornell and 𝒪(h³) for L ≥ 1. | Observed: HO L=0 → 4.0, HO L=1 → 3.0, Coulomb → 1.9, Cornell → 2.0 (with 4.8 times the Matrix error). |
 | A4 | 🟠 High | No uniform-grid scheme can beat 𝒪(h²) for 1/r potentials (Cornell, Coulomb) without special treatment. The advertised orders are unreachable for the flagship problem. | A sinc-DVR (a real FGH) and a corrected 5-point stencil both give order 1.9 on Cornell. Richardson extrapolation gives 0.013 MeV at N = 50. |
@@ -59,11 +59,11 @@ The pipeline design is clean, and several pieces are correct: the 3-point Matrix
 
 ### A1. Grid and boundary condition (all solvers) 🔴
 
-`solvers._grid` builds `r = linspace(r0, rmax, N)` and every Hamiltonian is truncated at both ends. A truncated finite-difference matrix imposes u = 0 at the **virtual** points r₀ − h and rₘₐₓ + h. So the hard wall that should sit at r = 0 is actually at
+`solvers._grid` builds `r = linspace(r0, rmax, N)` and every Hamiltonian is truncated at both ends. A truncated finite-difference matrix imposes u = 0 at the **virtual** points r₀ − h and r<sub>max</sub> + h. So the hard wall that should sit at r = 0 is actually at
 
-$$r_\text{wall} = r_0 - h = 0.1 - \frac{r_{\max} - 0.1}{N-1}.$$
+<p align="center">r<sub>wall</sub> = r₀ − h = 0.1 − (r<sub>max</sub> − 0.1)/(N − 1)</p>
 
-| N (rₘₐₓ = 20) | h | wall position | Cornell 1S error |
+| N (r<sub>max</sub> = 20) | h | wall position | Cornell 1S error |
 |---|---|---|---|
 | 50 | 0.406 | −0.306 | −1725 MeV |
 | 100 | 0.201 | −0.101 | −132 MeV |
@@ -106,7 +106,7 @@ The README/docstring claim of "sub-MeV accuracy at N ≈ 75" is in reality **−
 1. Rename it to `"FD5"` and add the ghost-point correction `H[0,0] += (-1)**(L+1) * fac/12`. This restores 𝒪(h⁴) for smooth potentials (HO error 2.8×10⁻⁸ at N = 400).
 2. If a real FGH is wanted, implement the Colbert–Miller radial sinc-DVR (*JCP* 96, 1982, 1992), which builds in u(0) = 0 exactly (equation below). It reaches machine precision (10⁻¹⁴) on the HO at N = 50, but see A4 for Coulombic potentials.
 
-$$T_{ii}=\frac{1}{2\mu h^2}\Big(\frac{\pi^2}{3}-\frac{1}{2i^2}\Big),\qquad T_{i\neq j}=\frac{(-1)^{i-j}}{2\mu h^2}\Big(\frac{2}{(i-j)^2}-\frac{2}{(i+j)^2}\Big)$$
+<p align="center">Tᵢᵢ = (1/(2μh²)) (π²/3 − 1/(2i²)),&emsp;&emsp;Tᵢⱼ = ((−1)<sup>i−j</sup>/(2μh²)) (2/(i−j)² − 2/(i+j)²)&ensp;(i ≠ j)</p>
 
 ### A3. Numerov order 🟠
 
@@ -146,7 +146,7 @@ For V ≈ −κ/r the regular solution is u = r − μκr² + 𝒪(r³). Continu
 
 These terms come from a 1/m² expansion and are only meaningful in **first-order perturbation theory**, which is how BGS and essentially all potential-model papers treat them (only the Gaussian-smeared contact term is kept in H₀). **Fix:** solve with type 2, then add
 
-$$\Delta E_{nLSJ} = \int_0^\infty u_{nL}^2(r)\,\big[V_{LS}(r)\langle\mathbf L\cdot\mathbf S\rangle + V_T(r)\langle T\rangle\big]\,dr,$$
+<p align="center">ΔE<sub>nLSJ</sub> = ∫<sub>0</sub><sup>∞</sup> u<sub>nL</sub>²(r) [V<sub>LS</sub>(r) ⟨𝐋·𝐒⟩ + V<sub>T</sub>(r) ⟨T⟩] dr</p>
 
 which is finite for L ≥ 1 because u² ∼ r²ᴸ⁺². Alternatively, use smeared (Godfrey–Isgur-style) operators if a non-perturbative treatment is really wanted.
 
@@ -194,14 +194,14 @@ The relativistic kinetic energy is √(m² + p²) with p² = pᵣ² + L(L+1)/r²
 
 | Potential (defaults) | Reported `n_bound` | States with E < m₁+m₂ | Exact |
 |---|---|---|---|
-| Coulomb | 13 | 0 | 0 (Bohr radius 1/(μαₑₘ) = 189 GeV⁻¹ ≫ rₘₐₓ = 20; E₁ = −19 keV is unresolvable) |
-| Woods-Saxon | 13 | 0 | 0 (box levels go to 0⁺ like 1/rₘₐₓ²; checked up to rₘₐₓ = 400) |
+| Coulomb | 13 | 0 | 0 (Bohr radius 1/(μα<sub>em</sub>) = 189 GeV⁻¹ ≫ r<sub>max</sub> = 20; E₁ = −19 keV is unresolvable) |
+| Woods-Saxon | 13 | 0 | 0 (box levels go to 0⁺ like 1/r<sub>max</sub>²; checked up to r<sub>max</sub> = 400) |
 | Morse | 13 | 1 | 1 (λ = √(2μDₑ)/a = 1.32) |
 | README HO | 1 | — | the full ladder (it's confining) |
 
 **Fix:**
 1. Bound means E < m₁+m₂+V(∞) for potentials with a finite asymptote. Every eigenstate counts for confining potentials. Let each potential declare `V_inf` / `confining`.
-2. In both cases flag box-contaminated states, e.g. ∫<sub>0.9 rₘₐₓ</sub><sup>rₘₐₓ</sup> u² dr > 10⁻⁶. This catches the Coulomb default and warns the user to enlarge `rmax`.
+2. In both cases flag box-contaminated states, e.g. ∫<sub>0.9 r<sub>max</sub></sub><sup>r<sub>max</sub></sup> u² dr > 10⁻⁶. This catches the Coulomb default and warns the user to enlarge `rmax`.
 3. Rename `open_threshold` (it is a numerical cutoff, not the physical open-flavour threshold).
 
 ### C2. `psi_at_origin` 🟡
@@ -229,7 +229,7 @@ V(r) is plotted *without* the rest mass, but the levels are drawn at E (with m�
 | Where | Claim | Reality |
 |---|---|---|
 | README "Hello Quantum World" | prints `[0.5, 1.5, 2.5]` | prints `[4.4651]`. (i) E includes m₁+m₂; (ii) the radial 3D HO (u(0) = 0) gives ħω(2n + 3/2) = 1.5, 3.5, 5.5 (0.5, 1.5, 2.5 is the 1D oscillator); (iii) mass mismatch (C5); (iv) the bound-state cutoff keeps 1 state (C1) |
-| README, API | Coulomb V = −Z/r | code: −Zαₑₘ/r |
+| README, API | Coulomb V = −Z/r | code: −Zα<sub>em</sub>/r |
 | README, API | Morse V = Dₑ(1 − e<sup>−a(r−rₑ)</sup>)² | code subtracts Dₑ |
 | README | `Cornell(..., pot_type=3, S=1, J=1)`; `sigma` is a Cornell option | `TypeError`. S and J come from `PipeSchrod`, and `sigma` isn't exposed by the step |
 | README | `PipeSchrod(m1=938.0) >> WoodsSaxon(V0=50.0, R=1.2, a=0.65)` | MeV/fm numbers fed into a GeV/GeV⁻¹ code (V₀ = 50 GeV, R = 0.24 fm), and m₂ defaults to the charm mass, so μ ≈ 1.45 |
@@ -262,7 +262,7 @@ V(r) is plotted *without* the rest mass, but the levels are drawn at E (with m�
 ## Part F: Suggested improvements (prioritised)
 
 ### P0: Correctness (change results; do first)
-1. Fix the grid: rᵢ = i h, h = rₘₐₓ/(N+1) (A1). Remove or redefine `r0`.
+1. Fix the grid: rᵢ = i h, h = r<sub>max</sub>/(N+1) (A1). Remove or redefine `r0`.
 2. `pot_type=3`: treat spin-orbit and tensor terms in first-order perturbation theory; fix the ⟨T⟩ sign for J = L−1, add 1/(m₁m₂), and zero the tensor term for S = 0 (B1, B2).
 3. Salpeter: move L(L+1)/r² inside the square root (B4).
 4. Rename "FGH" to "FD5" and add the ghost-point correction; either implement a genuine FGH/sinc-DVR or stop using the name (A2).
@@ -289,7 +289,7 @@ V(r) is plotted *without* the rest mass, but the levels are drawn at E (with m�
 * **Tests and CI.** There is no test suite. Turn `validation/validate_physics.py` into pytest cases: exact HO/Coulomb spectra, convergence-order assertions, regression against the converged Cornell values above. Run them on GitHub Actions for Python 3.9–3.13. The root `verify_trapz.py` asserts nothing; move it into `tests/`. *(Done in v1.2.0: `tests/test_physics.py` replaces it and the script was removed.)*
 * **Dependencies.** `streamlit` and `pandas` are hard dependencies of a numerical library. Move them to an optional extra (`pip install pipeschrod[lab]`).
 * **Side effects on import.** `import pipeschrod` modifies global matplotlib `rcParams`, and `Plot(show=False)` calls `matplotlib.use("Agg")` globally. Use `plt.style.context` / `rc_context` instead.
-* **Input validation** (N ≥ 5, rₘₐₓ > 0, m > 0) and clear errors when `rmax` is too small for the system's natural length scale (1/(μκ) for Coulomb, (2μb)<sup>−1/3</sup> for linear).
+* **Input validation** (N ≥ 5, r<sub>max</sub> > 0, m > 0) and clear errors when `rmax` is too small for the system's natural length scale (1/(μκ) for Coulomb, (2μb)<sup>−1/3</sup> for linear).
 * **Documentation.** Regenerate the README/API/tutorial examples from executed code (e.g. doctests or `nbval` on the tutorial) so documented outputs can't drift. Re-run the article's table after the P0 fixes.
 * **`.gitignore`.** It ignores every `*.json`, `*.csv` and `*.png`, which will also hide test fixtures and documentation images. Scope it to `pipeschrod_output/`.
 * **Version.** Keep a single version source (e.g. `importlib.metadata` or `setuptools-scm`).

@@ -34,12 +34,13 @@ Starts a pipe with the masses and Cornell potential of a published parameter set
 ### `Grid`
 Defines the radial discretisation (as in Ali & Yasser, arXiv:1502.06569):
 
-$$d = \frac{r_{\max} - r_0}{N}, \qquad r_i = r_0 + i\,d \quad (i = 1, \dots, N-1), \qquad u(r_0) = u(r_{\max}) = 0 .$$
+<p align="center">d = (r<sub>max</sub> − r₀)/N,&emsp;&emsp;rᵢ = r₀ + i·d&ensp;(i = 1, …, N−1),&emsp;&emsp;u(r₀) = u(r<sub>max</sub>) = 0</p>
+
 ```python
 Grid(N=200, rmax=20.0, r0=0.0)
 ```
 - **`N`** *(int)*: Number of grid intervals N; the Hamiltonian has N−1 interior points.
-- **`rmax`** *(float)*: Outer wall rₘₐₓ [GeV⁻¹].
+- **`rmax`** *(float)*: Outer wall r<sub>max</sub> [GeV⁻¹].
 - **`r0`** *(float)*: Inner wall r₀ [GeV⁻¹]. Keep the default r₀ = 0 (the origin) unless you want a genuine hard core; the potential is never evaluated at r = 0.
 
 ---
@@ -51,7 +52,7 @@ These verbs inject a specific V(r) into the pipeline.
 ### `Cornell`
 Creates a Cornell potential, widely used in quarkonium models:
 
-$$V(r) = -\frac{4\alpha}{3r} + b\,r + C$$
+<p align="center">V(r) = −4α/(3r) + br + C</p>
 
 ```python
 Cornell(alpha=0.5317, b=0.1497, C=0.0, pot_type=1, sigma=1.1412, perturbative=True)
@@ -69,9 +70,9 @@ Cornell.from_preset("Yasser2020_V3")
 
 The spin-dependent terms of types 2 and 3 are
 
-$$V_{SS}(r) = \frac{32\pi\alpha}{9m_1m_2}\left(\frac{\sigma}{\sqrt\pi}\right)^3 e^{-\sigma^2r^2}\,\langle\mathbf S_1\cdot\mathbf S_2\rangle ,$$
+<p align="center">V<sub>SS</sub>(r) = (32πα/(9m₁m₂)) (σ/√π)³ e<sup>−σ²r²</sup> ⟨𝐒₁·𝐒₂⟩</p>
 
-$$V_1(r) = \frac{1}{m_1m_2}\left[\left(\frac{2\alpha}{r^3} - \frac{b}{2r}\right)\langle\mathbf L\cdot\mathbf S\rangle + \frac{4\alpha}{r^3}\langle T\rangle\right] .$$
+<p align="center">V₁(r) = (1/(m₁m₂)) [(2α/r³ − b/(2r)) ⟨𝐋·𝐒⟩ + (4α/r³) ⟨T⟩]</p>
 
 The spin operators are available as functions:
 
@@ -86,7 +87,7 @@ The spin-orbit and tensor forms are the equal-mass (quarkonium) ones.
 ### `Harmonic`
 Applies a Harmonic Oscillator potential:
 
-$$V(r) = \tfrac12\,\mu\,\omega^2 r^2$$
+<p align="center">V(r) = ½μω²r²</p>
 
 ```python
 Harmonic(omega=1.0, mass=None)
@@ -97,17 +98,17 @@ Harmonic(omega=1.0, mass=None)
 ### `Coulomb`
 Applies a Coulomb potential (hydrogen-like):
 
-$$V(r) = -\frac{Z\alpha_{\rm em}}{r}$$
+<p align="center">V(r) = −Zα<sub>em</sub>/r</p>
 
 ```python
 Coulomb(Z=1.0, alpha_em=1/137.036)
 ```
-- **`Z`**, **`alpha_em`** *(float)*: The coupling is Zαₑₘ. The Bohr radius a₀ = 1/(μZαₑₘ) must fit well inside `rmax`.
+- **`Z`**, **`alpha_em`** *(float)*: The coupling is Zα<sub>em</sub>. The Bohr radius a₀ = 1/(μZα<sub>em</sub>) must fit well inside `rmax`.
 
 ### `WoodsSaxon`
 A standard phenomenological model for nucleons:
 
-$$V(r) = -\frac{V_0}{1 + e^{(r - R)/a}}$$
+<p align="center">V(r) = −V₀/(1 + e<sup>(r−R)/a</sup>)</p>
 
 ```python
 WoodsSaxon(V0=0.05, R=5.0, a=0.6)
@@ -119,7 +120,7 @@ WoodsSaxon(V0=0.05, R=5.0, a=0.6)
 ### `Morse`
 A model for diatomic molecular vibrations:
 
-$$V(r) = D_e\left(1 - e^{-a(r-r_e)}\right)^2 - D_e$$
+<p align="center">V(r) = Dₑ(1 − e<sup>−a(r−rₑ)</sup>)² − Dₑ</p>
 
 ```python
 Morse(De=0.3, re=2.0, a=0.5)
@@ -170,8 +171,8 @@ For potentials with a 1/r term every grid method converges as 𝒪(h²). The sol
 - **`bound_energies`**, **`binding_energies_mev`** (ε = E − m₁ − m₂, in MeV), **`bound_psi`**, **`n_bound`**
 - **`bound_shifts`**: First-order spin-orbit + tensor shifts ΔE (type 3), or `None`.
 - **`continuum_threshold`**: m₁ + m₂ + V(∞), or ∞ for confining potentials.
-- **`mean_radius(n)`** ⟨r⟩, **`rms_radius(n)`** rᵣₘₛ = √⟨r²⟩ [GeV⁻¹], **`node_count(n)`**
-- **`beta(n)`**: Momentum-width coefficient β = √(2(n−1)+L+3/2) / rᵣₘₛ [GeV].
+- **`mean_radius(n)`** ⟨r⟩, **`rms_radius(n)`** r<sub>rms</sub> = √⟨r²⟩ [GeV⁻¹], **`node_count(n)`**
+- **`beta(n)`**: Momentum-width coefficient β = √(2(n−1)+L+3/2) / r<sub>rms</sub> [GeV].
 - **`psi_at_origin(n)`**: |R(0)|² = 2μ⟨dV/dr⟩ [GeV³] (S-waves); note |ψ(0)|² = |R(0)|²/4π. Returns NaN for Salpeter results.
 - **`summary_dict()`**: Everything above as a dictionary.
 
