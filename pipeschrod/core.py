@@ -21,7 +21,10 @@ Internal state dict keys
 
 from __future__ import annotations
 from copy import deepcopy
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:                       # imported for type annotations only
+    from .result import SchrodResult
 
 
 class PipeSchrod:

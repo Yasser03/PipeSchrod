@@ -229,8 +229,8 @@ class SchrodPlotter:
                     Es.append(float(r.bound_energies[n_state]) if r.n_bound > n_state else np.nan)
                 except Exception: Es.append(np.nan)
             ax.plot(N_values, Es, "o-", color=MC.get(name, PAL[0]), lw=2, ms=5, label=name)
-        _dark(ax, f"Convergence: E₁ vs Grid Size N",
-              "N (grid points)", "Energy  (GeV)")
+        _dark(ax, "Convergence: E₁ vs Grid Size N",
+              "N (grid intervals)", "Energy  (GeV)")
         ax.legend(fontsize=10, facecolor="#111b2b", edgecolor=GRID, labelcolor=TEXT)
         plt.tight_layout()
         _save(fig, self.save_dir, "convergence.png")

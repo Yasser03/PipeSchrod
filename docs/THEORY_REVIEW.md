@@ -288,7 +288,7 @@ V(r) is plotted *without* the rest mass, but the levels are drawn at E (with m�
 * An explicit unit system: either a `units=` switch (GeV/GeV⁻¹ vs MeV/fm with ħc = 197.327 MeV·fm) or documentation that everything is natural units in GeV.
 
 ### P3: Engineering
-* **Tests and CI.** There is no test suite. Turn `validation/validate_physics.py` into pytest cases: exact HO/Coulomb spectra, convergence-order assertions, regression against the converged Cornell values above. Run them on GitHub Actions for Python 3.9–3.13. The root `verify_trapz.py` asserts nothing; move it into `tests/`.
+* **Tests and CI.** There is no test suite. Turn `validation/validate_physics.py` into pytest cases: exact HO/Coulomb spectra, convergence-order assertions, regression against the converged Cornell values above. Run them on GitHub Actions for Python 3.9–3.13. The root `verify_trapz.py` asserts nothing; move it into `tests/`. *(Done in v1.2.0: `tests/test_physics.py` replaces it and the script was removed.)*
 * **Dependencies.** `streamlit` and `pandas` are hard dependencies of a numerical library. Move them to an optional extra (`pip install pipeschrod[lab]`).
 * **Side effects on import.** `import pipeschrod` modifies global matplotlib `rcParams`, and `Plot(show=False)` calls `matplotlib.use("Agg")` globally. Use `plt.style.context` / `rc_context` instead.
 * **Input validation** (N ≥ 5, rmax > 0, m > 0) and clear errors when `rmax` is too small for the system's natural length scale (1/(μκ) for Coulomb, (2μb)^{−1/3} for linear).

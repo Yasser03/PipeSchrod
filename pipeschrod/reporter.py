@@ -4,7 +4,6 @@ reporter.py  —  SchrodReporter: rich terminal output and data export.
 
 from __future__ import annotations
 import json, csv
-from typing import Dict
 import numpy as np
 from .result import SchrodResult
 
