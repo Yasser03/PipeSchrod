@@ -97,17 +97,11 @@ print(res.bound_energies[:3] - res.threshold)
 ### The Physics
 Writing the wavefunction as ψ(𝐫) = (u(r)/r) Y<sub>LM</sub>(𝐫̂) reduces a two-body problem with reduced mass μ = m₁m₂/(m₁+m₂) to the radial equation
 
-$$
--\frac{1}{2\mu}\frac{d^2u}{dr^2} + \left[\frac{L(L+1)}{2\mu r^2} + V(r)\right]u(r) = \varepsilon\,u(r),
-\qquad u(0) = u(\infty) = 0 .
-$$
+<p align="center">−(1/2μ) d²u/dr² + [L(L+1)/(2μr²) + V(r)] u(r) = ε u(r),&emsp;&emsp;u(0) = u(∞) = 0</p>
 
 PipeSchrod reports total masses, E = m₁ + m₂ + ε, in natural units (ħ = c = 1; energies in GeV, distances in GeV⁻¹, with 1 GeV⁻¹ = 0.1973 fm). The `Salpeter` solver replaces the kinetic energy by its relativistic form:
 
-$$
-H = \sqrt{m_1^2 + p^2} + \sqrt{m_2^2 + p^2} + V(r),
-\qquad p^2 = -\frac{d^2}{dr^2} + \frac{L(L+1)}{r^2} .
-$$
+<p align="center">H = √(m₁² + p²) + √(m₂² + p²) + V(r),&emsp;&emsp;p² = −d²/dr² + L(L+1)/r²</p>
 
 ### The Pipe Operator `>>`
 The Pipe allows you to define configurations on the fly without modifying base templates, generating unique executions quickly and repeatedly:
@@ -124,7 +118,7 @@ result_cornell  = environment >> Cornell(alpha=0.5317, b=0.1497) >> Solve("Matri
 ### The Radial Grid
 `Grid(N, rmax, r0=0)` follows the construction of Ali & Yasser ([arXiv:1502.06569](https://arxiv.org/abs/1502.06569)):
 
-$$d = \frac{r_{\max} - r_0}{N}, \qquad r_i = r_0 + i\,d \quad (i = 1, \dots, N-1), \qquad u(r_0) = u(r_{\max}) = 0 .$$
+<p align="center">d = (r<sub>max</sub> − r₀)/N,&emsp;&emsp;rᵢ = r₀ + i·d&ensp;(i = 1, …, N−1),&emsp;&emsp;u(r₀) = u(r<sub>max</sub>) = 0</p>
 
 The Hamiltonian is an (N−1)×(N−1) matrix. Keep r₀ = 0 (the origin) unless you want a genuine hard core; the potential is never evaluated at r = 0.
 
@@ -156,7 +150,7 @@ PipeSchrod comes with several built-in physical potentials, each implemented as 
 ### `Cornell`
 Creates a Cornell potential, widely used in quarkonium models:
 
-$$V(r) = -\frac{4\alpha}{3r} + b\,r + C$$
+<p align="center">V(r) = −4α/(3r) + br + C</p>
 
 ```python
 # chi_c2(1P): the quantum numbers L, S, J are set on the PipeSchrod object
@@ -176,9 +170,9 @@ $$V(r) = -\frac{4\alpha}{3r} + b\,r + C$$
 
 The spin-dependent terms of types 2 and 3 are
 
-$$V_{SS}(r) = \frac{32\pi\alpha}{9m_1m_2}\left(\frac{\sigma}{\sqrt\pi}\right)^3 e^{-\sigma^2r^2}\,\langle\mathbf S_1\cdot\mathbf S_2\rangle, \qquad \langle\mathbf S_1\cdot\mathbf S_2\rangle = \tfrac12 S(S+1) - \tfrac34 ,$$
+<p align="center">V<sub>SS</sub>(r) = (32πα/(9m₁m₂)) (σ/√π)³ e<sup>−σ²r²</sup> ⟨𝐒₁·𝐒₂⟩,&emsp;&emsp;⟨𝐒₁·𝐒₂⟩ = ½S(S+1) − ¾</p>
 
-$$V_1(r) = \frac{1}{m_1m_2}\left[\left(\frac{2\alpha}{r^3} - \frac{b}{2r}\right)\langle\mathbf L\cdot\mathbf S\rangle + \frac{4\alpha}{r^3}\langle T\rangle\right],$$
+<p align="center">V₁(r) = (1/(m₁m₂)) [(2α/r³ − b/(2r)) ⟨𝐋·𝐒⟩ + (4α/r³) ⟨T⟩]</p>
 
 with ⟨𝐋·𝐒⟩ = ½[J(J+1) − L(L+1) − S(S+1)]. The tensor operator is non-zero only for spin triplets with L > 0: ⟨T⟩ = −L/(6(2L+3)) for J = L+1, ⅙ for J = L, and −(L+1)/(6(2L−1)) for J = L−1. Putting the attractive 1/r³ terms into the Hamiltonian would make it unbounded below.
 
@@ -208,7 +202,7 @@ Each preset carries its reference (`PRESETS[name]["reference"]`) and reproduces 
 ### `Harmonic`
 Applies a three-dimensional harmonic oscillator potential:
 
-$$V(r) = \tfrac12\,\mu\,\omega^2 r^2$$
+<p align="center">V(r) = ½μω²r²</p>
 
 ```python
 PipeSchrod(m1=2.0, m2=2.0) >> Harmonic(omega=1.0)
@@ -219,18 +213,18 @@ PipeSchrod(m1=2.0, m2=2.0) >> Harmonic(omega=1.0)
 ### `Coulomb`
 Applies a Coulomb (hydrogen-like) potential:
 
-$$V(r) = -\frac{Z\alpha_{\rm em}}{r}$$
+<p align="center">V(r) = −Zα<sub>em</sub>/r</p>
 
 ```python
 # Coupling Z*alpha_em = 0.5 with mu = 1 GeV: Bohr radius 2 GeV^-1
 PipeSchrod(m1=2.0, m2=2.0) >> Coulomb(Z=0.5, alpha_em=1.0) >> Grid(N=800, rmax=40.0)
 ```
-- **`Z`**, **`alpha_em`** *(float)*: The coupling is Zαₑₘ. The Bohr radius a₀ = 1/(μZαₑₘ) must fit well inside `rmax`; the levels are εₙ = −μ(Zαₑₘ)²/(2n²).
+- **`Z`**, **`alpha_em`** *(float)*: The coupling is Zα<sub>em</sub>. The Bohr radius a₀ = 1/(μZα<sub>em</sub>) must fit well inside `rmax`; the levels are εₙ = −μ(Zα<sub>em</sub>)²/(2n²).
 
 ### `WoodsSaxon`
 A standard phenomenological model for nucleons:
 
-$$V(r) = -\frac{V_0}{1 + e^{(r - R)/a}}$$
+<p align="center">V(r) = −V₀/(1 + e<sup>(r−R)/a</sup>)</p>
 
 ```python
 # A nucleon (0.939 GeV) on a heavy core: V0 = 50 MeV, R = 3 fm, a = 0.65 fm, in GeV and GeV^-1
@@ -243,7 +237,7 @@ PipeSchrod(m1=0.939, m2=10.0) >> WoodsSaxon(V0=0.05, R=15.2, a=3.3) >> Grid(N=40
 ### `Morse`
 A model for diatomic molecular vibrations:
 
-$$V(r) = D_e\left(1 - e^{-a(r-r_e)}\right)^2 - D_e$$
+<p align="center">V(r) = Dₑ(1 − e<sup>−a(r−rₑ)</sup>)² − Dₑ</p>
 
 ```python
 PipeSchrod(m1=1.0, m2=1.0) >> Morse(De=1.0, re=1.0, a=1.0)
@@ -285,7 +279,7 @@ r.rms_radius(0)         # r_rms [GeV^-1]
 r.beta(0)               # momentum width [GeV]
 r.psi_at_origin(0)      # |R(0)|^2 [GeV^3]
 ```
-The momentum width is β = √(2(n−1)+L+3/2) / rᵣₘₛ. The wavefunction at the origin uses |R(0)|² = 2μ⟨dV/dr⟩ (S-waves), and |ψ(0)|² = |R(0)|²/4π.
+The momentum width is β = √(2(n−1)+L+3/2) / r<sub>rms</sub>. The wavefunction at the origin uses |R(0)|² = 2μ⟨dV/dr⟩ (S-waves), and |ψ(0)|² = |R(0)|²/4π.
 
 ### Result Persistence
 ```python
@@ -425,7 +419,7 @@ Please also cite the papers behind the methods and parameter sets you use:
 | Matrix method; presets `AliYasser2015_V1`, `AliYasser2015_V2` | M. S. Ali, A. M. Yasser, G. S. Hassan, Ch. C. Moustakidis, *Quantum Phys. Lett.* **5**, 7 (2016), [doi:10.18576/qpl/050102](https://doi.org/10.18576/qpl/050102); [arXiv:1502.06569](https://arxiv.org/abs/1502.06569) |
 | Matrix vs matrix Numerov; preset `Yasser2020_V3` | A. M. Yasser, G. S. Hassan, S. K. Elshamndy, M. S. Ali, [arXiv:2010.07436](https://arxiv.org/abs/2010.07436) (2020); T. A. Nahool, A. M. Yasser, M. Anwar, G. A. Yahya, *East Eur. J. Phys.* **3**, 31 (2020), [doi:10.26565/2312-4334-2020-3-04](https://doi.org/10.26565/2312-4334-2020-3-04) |
 | Matrix Numerov method | A. M. Yasser, T. A. Nahool, *Open Access J. Phys.* **2**(3), 1 (2018), [doi:10.22259/2637-5826.0203001](https://doi.org/10.22259/2637-5826.0203001); M. S. Ali *et al.*, *J. Radiat. Res. Appl. Sci.* **13**, 226 (2020), [doi:10.1080/16878507.2020.1723949](https://doi.org/10.1080/16878507.2020.1723949); M. Pillai, J. Goglio, T. G. Walker, *Am. J. Phys.* **80**, 1017 (2012), [doi:10.1119/1.4748813](https://doi.org/10.1119/1.4748813) |
-| Bottomonium, rᵣₘₛ and β; preset `Yasser2014_bottomonium` | A. M. Yasser, G. S. Hassan, T. A. Nahool, *J. Mod. Phys.* **5**, 1938 (2014), [doi:10.4236/jmp.2014.517188](https://doi.org/10.4236/jmp.2014.517188); [arXiv:1410.5005](https://arxiv.org/abs/1410.5005) |
+| Bottomonium, r<sub>rms</sub> and β; preset `Yasser2014_bottomonium` | A. M. Yasser, G. S. Hassan, T. A. Nahool, *J. Mod. Phys.* **5**, 1938 (2014), [doi:10.4236/jmp.2014.517188](https://doi.org/10.4236/jmp.2014.517188); [arXiv:1410.5005](https://arxiv.org/abs/1410.5005) |
 | Presets `Hapareer2023_VI/VII/VIII` | M. I. Hapareer, M. Allosh, G. S. Hassan, A. M. Yasser, *East Eur. J. Phys.* **2**, 348 (2023), [doi:10.26565/2312-4334-2023-2-41](https://doi.org/10.26565/2312-4334-2023-2-41) |
 | FGH and Salpeter kinetic matrix | D. T. Colbert, W. H. Miller, *J. Chem. Phys.* **96**, 1982 (1992), [doi:10.1063/1.462100](https://doi.org/10.1063/1.462100); C. C. Marston, G. G. Balint-Kurti, *J. Chem. Phys.* **91**, 3571 (1989), [doi:10.1063/1.456888](https://doi.org/10.1063/1.456888) |
 | Spin-orbit and tensor operators (`pot_type=3`) | T. Barnes, S. Godfrey, E. S. Swanson, *Phys. Rev. D* **72**, 054026 (2005), [doi:10.1103/PhysRevD.72.054026](https://doi.org/10.1103/PhysRevD.72.054026) |
@@ -440,7 +434,7 @@ If PipeSchrod helps your research or calculations, please consider giving it a s
 ## 📈 Roadmap
 
 ### Current (v1.2.0) — physics corrections ([CHANGELOG](CHANGELOG.md))
-- ✅ Grid with walls at r = 0 and rₘₐₓ, as in the published papers
+- ✅ Grid with walls at r = 0 and r<sub>max</sub>, as in the published papers
 - ✅ Spin-orbit and tensor terms as first-order mass shifts, with the corrected tensor operator
 - ✅ Five solvers: Matrix, Numerov, FD5, a genuine sine-basis FGH, and spinless Salpeter
 - ✅ Physical bound-state criterion and published parameter presets

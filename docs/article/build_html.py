@@ -2,11 +2,12 @@
 Build pipeschrod_medium_article.html from pipeschrod_medium_article.md.
 
 The HTML page is self-contained: figures are embedded as base64 PNGs and
-display equations ($$...$$ blocks) are rendered with KaTeX.  Inline maths in
-the Markdown is plain Unicode text (𝒪(h²), μ, r₀, <sub>/<sup> where needed),
-so it needs no conversion.  It uses the dark article theme in article_style.css.
+all mathematics is plain Unicode text (𝒪(h²), μ, r₀, √(m²+p²), with
+<sub>/<sup> where needed), so no maths renderer is involved.  Displayed
+equations are <p align="center"> blocks in the Markdown.  It uses the dark
+article theme in article_style.css.
 
-    pip install markdown pymdown-extensions
+    pip install markdown
     python docs/article/build_html.py
 """
 
@@ -23,7 +24,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 SRC = os.path.join(ROOT, "pipeschrod_medium_article.md")
 DST = os.path.join(ROOT, "pipeschrod_medium_article.html")
-KATEX = "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9"
 
 EXTRA_CSS = """
     .art blockquote { border-left: 3px solid var(--blue); background: var(--bg2);
@@ -36,13 +36,12 @@ EXTRA_CSS = """
     .art h4 { font-family: var(--sans); font-size: 1rem; margin: 28px 0 10px; color: var(--text) }
     .tablewrap { overflow-x: auto; margin: 0 0 28px }
     .rt { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 14px }
-    .arithmatex { overflow-x: auto; overflow-y: hidden }
-    div.arithmatex { margin: 0 0 26px; padding: 12px 0 }
-    .katex { color: var(--text); font-size: 1.05em }
+    .art p[align="center"] { font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', var(--serif);
+      font-size: 1.12em; margin: 0 0 26px; padding: 10px 0; overflow-x: auto }
+    .art p[align="center"] sub, .art p[align="center"] sup { font-size: .7em }
     .byline { font-family: var(--sans); font-size: 13px; color: var(--muted) }
     .refs li { font-family: var(--sans); font-size: 14px; line-height: 1.6 }
     .art .rt th { text-transform: none; letter-spacing: 0 }
-    .art .rt th .katex { color: inherit; font-size: 1em }
     .art sub { font-size: .7em }
 """
 
@@ -94,8 +93,7 @@ def build() -> None:
     rest = md_text.split(byline, 1)[1]
     rest = re.sub(r"## Contents\n.*?(?=\n## )", "", rest, count=1, flags=re.S)
 
-    conv = markdown.Markdown(extensions=["tables", "fenced_code", "pymdownx.arithmatex"],
-                             extension_configs={"pymdownx.arithmatex": {"generic": True}})
+    conv = markdown.Markdown(extensions=["tables", "fenced_code"])
     body = conv.convert(rest)
     body, toc = number_headings(body)
     body = re.sub(r'<h3>(.*?)</h3>', lambda m: f'<h3 id="{slug(m.group(1))}">{m.group(1)}</h3>', body)
@@ -117,7 +115,6 @@ def build() -> None:
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
   <title>{_html.escape(title)} &mdash; PipeSchrod</title>
   <meta name="description" content="{_html.escape(re.sub(r'[*`]', '', subtitle))}" />
-  <link rel="stylesheet" href="{KATEX}/katex.min.css" />
   <style>
 {style}
 {EXTRA_CSS}
@@ -149,9 +146,6 @@ def build() -> None:
       <a href="https://github.com/Yasser03/PipeSchrod">github.com/Yasser03/PipeSchrod</a> &middot;
       generated from <code>pipeschrod_medium_article.md</code></div>
   </footer>
-  <script defer src="{KATEX}/katex.min.js"></script>
-  <script defer src="{KATEX}/contrib/auto-render.min.js"
-    onload="renderMathInElement(document.body, {{delimiters: [{{left: '\\\\[', right: '\\\\]', display: true}}, {{left: '\\\\(', right: '\\\\)', display: false}}], throwOnError: false}});"></script>
   <script>window.addEventListener("scroll", () => {{ const e = document.getElementById("pb"), d = document.documentElement; e.style.transform = "scaleX(" + (d.scrollTop / (d.scrollHeight - d.clientHeight)) + ")" }});</script>
 </body>
 </html>

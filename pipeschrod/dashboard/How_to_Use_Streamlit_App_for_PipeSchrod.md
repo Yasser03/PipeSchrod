@@ -60,7 +60,7 @@ Set the physical properties of your quantum system in the sidebar:
 Choose from five industry-standard physical models:
 *   **Cornell**: Standard funnel potential for quarkonium, V(r) = −4α/(3r) + b r, with optional hyperfine (type 2) and spin-orbit + tensor (type 3) terms, or a published parameter set.
 *   **Harmonic Oscillator**: Exactly solvable benchmark, V(r) = ½μω²r².
-*   **Coulomb**: Hydrogen-like systems, V(r) = −Zαₑₘ/r.
+*   **Coulomb**: Hydrogen-like systems, V(r) = −Zα<sub>em</sub>/r.
 *   **Woods-Saxon**: Phenomenological nuclear well model.
 *   **Morse**: Diatomic molecular vibration model.
 
@@ -91,7 +91,7 @@ Download your simulation results for external use:
 
 ## 💡 Pro Tips
 *   **Grid Accuracy**: For deep potentials or highly excited states, increase the **Number of Points (N)** to 300-500.
-*   **Convergence**: Use the **Comparison** tab to check if different solvers agree on the ground-state energy; if they differ significantly, try increasing N or Rₘₐₓ.
+*   **Convergence**: Use the **Comparison** tab to check if different solvers agree on the ground-state energy; if they differ significantly, try increasing N or R<sub>max</sub>.
 
 ---
 
