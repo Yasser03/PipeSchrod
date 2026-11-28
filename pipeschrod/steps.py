@@ -469,10 +469,11 @@ class Plot(PipeStep):
         primary = state["results"].get(key)
 
         # Multi-method plotter
-        p_multi = SchrodPlotter(state["results"], save_dir=save_dir)
+        # Plot saves each figure once, as <figure name>.png (the plotters
+        # themselves are created without a save_dir to avoid duplicate files).
+        p_multi = SchrodPlotter(state["results"])
         # Single plotter
-        p_single = (SchrodPlotter(primary, save_dir=save_dir)
-                    if primary else None)
+        p_single = SchrodPlotter(primary) if primary else None
 
         for fig_name in self.figures:
             fig, _ = None, None

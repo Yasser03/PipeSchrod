@@ -1,6 +1,5 @@
 import streamlit as st
 import pandas as pd
-import matplotlib.pyplot as plt
 import os
 import sys
 
@@ -8,8 +7,8 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from pipeschrod import PipeSchrod
-from pipeschrod.steps import (Cornell, Harmonic, Coulomb, WoodsSaxon, Morse, 
-                               Grid, Solve, Summary)
+from pipeschrod.steps import (Cornell, Harmonic, Coulomb, WoodsSaxon, Morse,
+                               Grid, Solve)
 from pipeschrod.plotter import SchrodPlotter
 from pipeschrod.presets import PRESETS
 
@@ -121,8 +120,8 @@ selected_solvers = st.sidebar.multiselect("Select Methods", available_solvers, d
 # --- MAIN PAGE CONTENT ---
 st.title("PipeSchrod ⚛️ Simulation Dashboard")
 
-st.markdown(f"""
-Welcome to the **PipeSchrod Lab**. This interactive environment allows you to define, solve, and visualize 1D Schrödinger and Salpeter equations using the modern **pipeline syntax** (`>>`).
+st.markdown("""
+Welcome to the **PipeSchrod Lab**. This interactive environment allows you to define, solve, and visualize two-body bound states with the radial Schrödinger and spinless Salpeter equations using the modern **pipeline syntax** (`>>`).
 
 ### 📦 About PipeSchrod
 **PipeSchrod** is an intuitive Python library designed for nuclear physicists, particle physicists, and quantum mechanics students. It streamlines the workflow from defining a physical system to retrieving spectroscopic observables (mass spectra, wavefunctions, and radii) through a readable and reproducible interface.
