@@ -2,7 +2,8 @@
 Build pipeschrod_medium_article.html from pipeschrod_medium_article.md.
 
 The HTML page is self-contained: figures are embedded as base64 PNGs and
-equations are rendered with KaTeX.  It uses the dark article theme in
+equations are rendered with KaTeX.  The Markdown uses GitHub's maths syntax
+(```math blocks and $`...`$ inline), which is converted for KaTeX here.  It uses the dark article theme in
 article_style.css.
 
     pip install markdown pymdown-extensions
@@ -41,6 +42,7 @@ EXTRA_CSS = """
     .byline { font-family: var(--sans); font-size: 13px; color: var(--muted) }
     .refs li { font-family: var(--sans); font-size: 14px; line-height: 1.6 }
     .art .rt th { text-transform: none; letter-spacing: 0 }
+    .art .rt th .katex { color: inherit; font-size: 1em }
     .art sub { font-size: .7em }
 """
 
@@ -50,6 +52,16 @@ def slug(text: str) -> str:
     text = re.sub(r"<[^>]+>", "", text).strip().lower()
     text = re.sub(r"[^\w\- ]", "", text)
     return text.replace(" ", "-")
+
+
+def github_math_to_tex(text: str) -> str:
+    """
+    Convert GitHub's maths syntax (```math blocks and $`...`$ inline) into
+    the $$...$$ / $...$ delimiters that pymdownx.arithmatex and KaTeX use.
+    """
+    text = re.sub(r"```math\n(.*?)```",
+                  lambda m: "$$\n" + m.group(1).strip() + "\n$$", text, flags=re.S)
+    return re.sub(r"\$`(.+?)`\$", lambda m: "$" + m.group(1) + "$", text)
 
 
 def embed_images(body: str) -> str:
@@ -91,6 +103,7 @@ def build() -> None:
     subtitle, byline = paras[0].strip(), paras[1].strip()
     rest = md_text.split(byline, 1)[1]
     rest = re.sub(r"## Contents\n.*?(?=\n## )", "", rest, count=1, flags=re.S)
+    rest = github_math_to_tex(rest)
 
     conv = markdown.Markdown(extensions=["tables", "fenced_code", "pymdownx.arithmatex"],
                              extension_configs={"pymdownx.arithmatex": {"generic": True}})
