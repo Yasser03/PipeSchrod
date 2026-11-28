@@ -17,13 +17,13 @@ from pipeschrod.steps import Cornell, Grid, Solve, Plot, Export
 result = (PipeSchrod(m1=1.4495, m2=1.4495)
     >> Cornell(alpha=0.5317, b=0.1497)
     >> Grid(N=200, rmax=20.0)
-    >> Solve("FGH")
+    >> Solve("Matrix")
     >> Plot("dashboard")
     >> Export("csv", path="charmonium.csv")
 )
 ```
 
-> **💡 How to read `>>`:** Read the `>>` operator as **"pipe to"** or **"then"**. For example, the code above reads as: *"Initialize the PipeSchrod system, **then** apply a Cornell Potential, **then** attach a Grid, **then** Solve it utilizing FGH..."*
+> **💡 How to read `>>`:** Read the `>>` operator as **"pipe to"** or **"then"**. For example, the code above reads as: *"Initialize the PipeSchrod system, **then** apply a Cornell Potential, **then** attach a Grid, **then** Solve it with the matrix method..."*
 
 ---
 
@@ -45,10 +45,11 @@ PipeSchrod(m1=4.67, m2=4.67) >> Cornell(0.471, 0.192) >> Grid(N=200, rmax=20) >>
 ### **Key Features**
 - 🔗 **Pipe Operator `>>`** - Streamline quantum definitions and model solvers intuitively.
 - 🌌 **Broad Potential Support** - Ready-to-go `Cornell`, `Harmonic`, `Coulomb`, `WoodsSaxon`, and `Morse` limits.
-- 🧮 **Advanced Precision Solvers** - Run Standard Matrix (𝒪(h²)), Matrix Numerov (𝒪(h⁴)), Fourier Grid Hamiltonian (𝒪(h⁶)), and Salpeter Relativistic numerical methods.
+- 🧮 **Five Matrix Solvers** - Matrix method (3-point, 𝒪(h²)), matrix Numerov and a 5-point stencil (𝒪(h⁴) for regular potentials), a Fourier Grid Hamiltonian (spectral for smooth potentials) and the relativistic spinless Salpeter equation.
+- 📚 **Published Parameter Sets** - `PipeSchrod.from_preset(...)` reproduces the charmonium and bottomonium tables of the papers the package is built on.
 - 📊 **Rich Visualization** - Native, automated matplotlib plotting targets inside the pipeline (spectra, wavefunctions, and densities).
 - 💾 **Data Interoperability** - Export natively calculated matrices into datasets via `.json` or `.csv`.
-- ⚡ **Highly Cached Properties** - Rapid property-fetching after solve pipelines.
+- ✅ **Tested Physics** - `pytest` checks exact spectra, convergence orders and the published tables.
 
 ---
 
@@ -74,17 +75,18 @@ pipeschrod-lab
 from pipeschrod import PipeSchrod
 from pipeschrod.steps import Harmonic, Grid, Solve, Plot
 
-# A simple Harmonic Oscillator pipeline
+# A 3D harmonic oscillator with reduced mass μ = 1 (m1 = m2 = 2)
 oscillator = (
-    PipeSchrod(m1=1.0)
-    >> Harmonic(omega=1.0)
+    PipeSchrod(m1=2.0, m2=2.0)
+    >> Harmonic(omega=1.0)        # V = ½ μ ω² r²  (mass defaults to μ)
     >> Grid(N=200, rmax=10.0)
-    >> Solve("Matrix", "Numerov") # Run two solvers sequentially
+    >> Solve("FGH", "Matrix")     # Run two solvers sequentially
     >> Plot("wavefunctions")      # Graph the resulting states
 )
 
-print(oscillator.result.bound_energies[:3])
-# [0.5, 1.5, 2.5]
+res = oscillator["FGH"]
+print(res.bound_energies[:3] - res.threshold)   # E − (m1+m2) = ω(2n + 3/2)
+# [1.5 3.5 5.5]
 ```
 
 ---
@@ -96,12 +98,18 @@ The Pipe allows you to define configurations on the fly without modifying base t
 
 ```python
 # Define baseline environment
-environment = PipeSchrod(m1=1.4495) >> Grid(N=200, rmax=20.0)
+environment = PipeSchrod(m1=1.4495, m2=1.4495) >> Grid(N=200, rmax=20.0)
 
 # Branch multiple specific scenarios without rewriting initial components
-result_harmonic = environment >> Harmonic(1.0) >> Solve("FGH")
-result_coulomb  = environment >> Coulomb(1.0) >> Solve("FGH")
+result_harmonic = environment >> Harmonic(omega=0.5) >> Solve("FGH")
+result_cornell  = environment >> Cornell(alpha=0.5317, b=0.1497) >> Solve("Matrix")
 ```
+
+### The Radial Grid
+`Grid(N, rmax, r0=0)` follows the construction of Ali & Yasser (arXiv:1502.06569): the step is `d = (rmax − r0)/N`, the points are `r_i = r0 + i·d` for `i = 1 … N−1`, and `u(r) = 0` holds exactly at the walls `r0` and `rmax`. Keep `r0 = 0` (the origin) unless you want a genuine hard core; the potential is never evaluated at `r = 0`. Everything is in natural units: GeV and GeV⁻¹ (1 GeV⁻¹ = 0.1973 fm).
+
+### Bound States
+A state counts as bound if it lies below the continuum (`m1 + m2 + V(∞)`, or every state for a confining potential) **and** is converged in the box, meaning less than `leak_tol = 1e-3` of its probability lies in the outer 10 % of the grid. If no state qualifies, `Solve` warns you to increase `rmax`.
 
 ### Core Verbs
 
@@ -127,54 +135,71 @@ PipeSchrod comes with several built-in physical potentials, each implemented as 
 ### `Cornell`
 Creates a Cornell potential, widely used in quarkonium models:
 
-$$V(r) = - \frac{4\alpha}{3r} + br$$
+$$V(r) = - \frac{4\alpha}{3r} + br + C$$
 ```python
-# Create a charmonium system using the Cornell potential with spin-orbit coupling
-PipeSchrod(m1=1.44) >> Cornell(alpha=0.5317, b=0.1497, pot_type=3, S=1, J=1)
+# χ_c2(1P): the quantum numbers L, S, J are set on the PipeSchrod object
+(PipeSchrod(m1=1.44, m2=1.44, L=1, S=1, J=2)
+ >> Cornell(alpha=0.5317, b=0.1497, pot_type=3)
+ >> Solve("Matrix"))
 ```
 - **`alpha`** *(float)*: Strong coupling constant.
-- **`b`** *(float)*: String tension parameter.
+- **`b`** *(float)*: String tension [GeV²].
+- **`C`** *(float)*: Constant shift [GeV].
 - **`pot_type`** *(int)*: Defines variants of the potential interactions:
   - `1`: Standard Coulomb + Linear (default).
-  - `2`: Type 1 + Gaussian-smeared hyperfine interactions.
-  - `3`: Type 2 + Spin-orbit coupling + Tensor force.
-- **`sigma`** *(float)*: Gaussian smearing parameter for hyperfine terms (used in `pot_type >= 2`).
-- **`S`, `J`** *(int)*: Total spin and total angular momentum quantum numbers (used in `pot_type >= 3`).
+  - `2`: Type 1 + Gaussian-smeared hyperfine term $\frac{32\pi\alpha}{9m_1m_2}\left(\frac{\sigma}{\sqrt\pi}\right)^3 e^{-\sigma^2r^2}\,\langle \mathbf S_1\cdot\mathbf S_2\rangle$, kept in the Hamiltonian.
+  - `3`: Type 2 + spin-orbit and tensor terms $\frac{1}{m_1m_2}\left[\left(\frac{2\alpha}{r^3}-\frac{b}{2r}\right)\langle\mathbf L\cdot\mathbf S\rangle+\frac{4\alpha}{r^3}\langle T\rangle\right]$, added as **first-order mass shifts** (putting the attractive $1/r^3$ terms into the Hamiltonian makes it unbounded below).
+- **`sigma`** *(float)*: Gaussian smearing of the hyperfine term [GeV] (default 1.1412).
+- Quantum numbers are validated: $S \in \{0,1\}$, $|L-S| \le J \le L+S$.
+
+#### Published parameter sets
+```python
+from pipeschrod import PipeSchrod, PRESETS
+from pipeschrod.steps import Grid, Solve
+
+chi_c0 = (PipeSchrod.from_preset("Yasser2020_V3", L=1, S=1, J=0)
+          >> Grid(N=200, rmax=20.0) >> Solve("Matrix"))
+print(chi_c0.result.bound_energies[0])   # 3.4409 GeV
+print(list(PRESETS))                     # AliYasser2015_V1/V2, Yasser2020_V3, Yasser2014_bottomonium, Hapareer2023_VI/VII/VIII
+```
+Each preset carries its reference (`PRESETS[name]["reference"]`) and reproduces the published table it comes from.
 
 ### `Harmonic`
 Applies a generic Harmonic Oscillator potential:
 
-$$V(r) = \frac{1}{2} m \omega^2 r^2$$
+$$V(r) = \frac{1}{2} \mu \omega^2 r^2$$
 ```python
-PipeSchrod(m1=1.0) >> Harmonic(omega=1.0)
+PipeSchrod(m1=2.0, m2=2.0) >> Harmonic(omega=1.0)
 ```
 - **`omega`** *(float)*: Angular frequency of the oscillator.
+- **`mass`** *(float, optional)*: Defaults to the reduced mass μ, so that $E-(m_1+m_2) = \omega(2n+L+3/2)$.
 
 ### `Coulomb`
 Applies a strictly Coulombic potential target (Hydrogen-like):
 
-$$V(r) = - \frac{Z}{r}$$
+$$V(r) = - \frac{Z\alpha_{em}}{r}$$
 ```python
-# Hydrogen-like system
-PipeSchrod(m1=0.511) >> Coulomb(Z=1.0)
+# A Coulomb problem with coupling Z·α_em = 0.5 and μ = 1 GeV (Bohr radius 2 GeV⁻¹)
+PipeSchrod(m1=2.0, m2=2.0) >> Coulomb(Z=0.5, alpha_em=1.0) >> Grid(N=800, rmax=40.0)
 ```
-- **`Z`** *(float)*: Effective atomic number or generic charge coefficient.
+- **`Z`**, **`alpha_em`** *(float)*: The coupling is $Z\alpha_{em}$; the Bohr radius $1/(\mu Z\alpha_{em})$ must fit well inside `rmax`.
 
 ### `WoodsSaxon`
 A standard phenomenological model for nucleons:
 
 $$V(r) = \frac{-V_0}{1 + \exp((r - R)/a)}$$
 ```python
-PipeSchrod(m1=938.0) >> WoodsSaxon(V0=50.0, R=1.2, a=0.65)
+# A nucleon (0.939 GeV) on a heavy core: V0 = 50 MeV, R ≈ 3 fm, a ≈ 0.65 fm  (GeV / GeV⁻¹ units)
+PipeSchrod(m1=0.939, m2=10.0) >> WoodsSaxon(V0=0.05, R=15.2, a=3.3) >> Grid(N=400, rmax=60.0)
 ```
-- **`V0`** *(float)*: Well depth.
-- **`R`** *(float)*: Nuclear radius.
-- **`a`** *(float)*: Surface thickness modifier.
+- **`V0`** *(float)*: Well depth [GeV].
+- **`R`** *(float)*: Nuclear radius [GeV⁻¹].
+- **`a`** *(float)*: Surface thickness [GeV⁻¹].
 
 ### `Morse`
 An accurate model for diatomic molecular vibrations:
 
-$$V(r) = D_e (1 - e^{-a(r-r_e)})^2$$
+$$V(r) = D_e (1 - e^{-a(r-r_e)})^2 - D_e$$
 ```python
 PipeSchrod(m1=1.0) >> Morse(De=1.0, re=1.0, a=1.0)
 ```
@@ -246,11 +271,17 @@ result_2 = base_environment >> Cornell(alpha=0.471, b=0.192) >> Solve("FGH")
 
 PipeSchrod adds minimal overhead to complex mathematical arrays while dramatically improving code readability:
 
-**Benchmarks:**
-- **Matrix Solver**: Fastest build execution, relies precisely on 𝒪(h²) step increments.
-- **Numerov Solver**: Deep integration 𝒪(h⁴) bounds reducing standard node drifts.
-- **Fourier Grid Hamiltonian (FGH)**: Superior convergence parameters using a 3-point or 5-point 𝒪(h⁶) spectral analysis matrix.
-- **Spinless Salpeter**: Relativistic momentum computations calculated through discrete pseudo-spectral array layouts over heavy quark masses.
+**Accuracy of the solvers (eigenvalue error vs grid step h):**
+
+| Method | Construction | Smooth potential (e.g. harmonic, L = 0) | Coulomb / Cornell |
+|---|---|---|---|
+| `Matrix` | 3-point finite difference | 𝒪(h²) | 𝒪(h²), smallest error (0.15 MeV for charmonium 1S at N = 200) |
+| `Numerov` | matrix Numerov, −(1/2μ)B⁻¹A | 𝒪(h⁴) (𝒪(h³) for L ≥ 1) | 𝒪(h²) |
+| `FD5` | 5-point stencil + ghost points | 𝒪(h⁴) | 𝒪(h²) |
+| `FGH` | sine-basis Fourier grid | spectral | 𝒪(h²) |
+| `Salpeter` | √(m² + p²) in the FGH basis | relativistic kinematics | algebraic |
+
+For a 1/r potential the regular solution has a kink in u″ at r = 0, which caps every uniform-grid method at 𝒪(h²). See [docs/THEORY_REVIEW.md](docs/THEORY_REVIEW.md) for the full analysis.
 
 **Why the syntax overhead is worth it:**
 - 🧠 Reduced cognitive load when comparing results
@@ -264,6 +295,8 @@ PipeSchrod adds minimal overhead to complex mathematical arrays while dramatical
 - **[Tutorial Notebook](tutorial.ipynb)** - A complete, hands-on walkthrough exposing every verb.
 - **[API Reference](API_REFERENCE.md)** - Detailed core documentation for all variables and potential models.
 - **[Theoretical Details](pipeschrod_medium_article.md)** - Contains details on the theoretical part of the matrix methods.
+- **[Theory & Maths Review](docs/THEORY_REVIEW.md)** and **[Cross-check with the published papers](docs/PAPERS_CROSSCHECK.md)** - Validation of every method against exact spectra and the published tables.
+- **[Changelog](CHANGELOG.md)** - What changed in the physics and the API.
 - **[Examples](examples/)** - More advanced usage templates.
 
 ## ⚛️ Interactive Lab

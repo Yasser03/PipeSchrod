@@ -30,9 +30,10 @@ os.environ.setdefault("MPLBACKEND", "Agg")
 warnings.filterwarnings("ignore")
 
 from pipeschrod import PipeSchrod                                   # noqa: E402
-from pipeschrod.potentials import cornell, harmonic, coulomb        # noqa: E402
+from pipeschrod.potentials import (cornell, harmonic, coulomb,      # noqa: E402
+                                   tensor_operator)
 from pipeschrod.solvers import (MatrixSolver, NumerovSolver,        # noqa: E402
-                                FGHSolver, SalpeterSolver)
+                                FD5Solver, FGHSolver, SalpeterSolver)
 from pipeschrod.steps import (Cornell, Harmonic, Coulomb,           # noqa: E402
                               WoodsSaxon, Morse, Grid, Solve)
 
@@ -55,11 +56,10 @@ def section(name: str) -> None:
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
-def lowest(cls, V, N, rmax, m, L=0, r0=None, k=0):
-    """k-th eigenvalue minus rest mass.  r0=None -> consistent grid r_i=i*h."""
-    r0 = rmax / N if r0 is None else r0
-    res = cls(N=N, rmax=rmax, r0=r0, m1=m, m2=m, L=L).solve(V)
-    return np.sort(res.energies)[k] - 2 * m
+def lowest(cls, V, N, rmax, m, L=0, k=0):
+    """k-th eigenvalue minus rest mass (library grid: walls at 0 and rmax)."""
+    res = cls(N=N, rmax=rmax, m1=m, m2=m, L=L).solve(V)
+    return res.energies[k] - 2 * m
 
 
 def observed_orders(errs, Ns):
@@ -88,15 +88,13 @@ def main() -> int:
     print(f"Converged Cornell type-1 charmonium reference (GeV): {np.round(ref, 6)}")
 
     # ── 1. Grid / boundary condition ────────────────────────────────────────
-    section("1. Grid: Dirichlet wall placement (library default r0 = 0.1)")
+    section("1. Grid: Dirichlet wall placement (library default grid)")
     for N in (100, 200, 400, 800):
-        E = np.sort(MatrixSolver(N=N, rmax=20.0, m1=M_C, m2=M_C)
-                    .solve(V_CORNELL).energies)[0]
-        h = (20.0 - 0.1) / (N - 1)
-        err = (E - ref[0]) * 1e3
+        res = MatrixSolver(N=N, rmax=20.0, m1=M_C, m2=M_C).solve(V_CORNELL)
+        err = (res.energies[0] - ref[0]) * 1e3
         check(abs(err) < 1.0,
               f"Cornell 1S with default grid, N={N}",
-              f"error = {err:+.2f} MeV ; implied wall u=0 at r = r0-h = {0.1 - h:+.4f}")
+              f"error = {err:+.3f} MeV ; wall u=0 at r = r_1 - h = {res.r[0] - res.h:+.4f}")
 
     p = (PipeSchrod(m1=M_C, m2=M_C) >> Cornell()
          >> Grid(N=200, rmax=20.0, r0=1e-5) >> Solve("FGH"))
@@ -106,22 +104,33 @@ def main() -> int:
           f"lowest 'bound state' = {E1:.1f} GeV (spurious state on first grid point)")
 
     # ── 2. Convergence orders ───────────────────────────────────────────────
-    section("2. Convergence orders on a consistent grid (r_i = i*h)")
+    # Documented orders (solvers.py docstring, README).  The original claims
+    # (Numerov O(h^4) for every potential, "FGH" O(h^6)) were withdrawn: no
+    # uniform-grid method beats O(h^2) for 1/r potentials (THEORY_REVIEW A4).
+    section("2. Convergence orders vs documented orders")
     Ns = [100, 200, 400, 800]
-    claims = {"MatrixSolver": 2, "NumerovSolver": 4, "FGHSolver": 6}
     cases = [
-        ("3D HO L=0 (mu=1, w=1)", harmonic(1.0, 1.0), 1.5, 10.0, 2.0, 0),
-        ("3D HO L=1",             harmonic(1.0, 1.0), 2.5, 10.0, 2.0, 1),
-        ("Coulomb 1S (mu=1,k=1)", coulomb(1.0, 1.0), -0.5, 30.0, 2.0, 0),
-        ("Cornell 1S charmonium", V_CORNELL, ref[0] - 2 * M_C, 20.0, M_C, 0),
+        ("3D HO L=0 (mu=1, w=1)", harmonic(1.0, 1.0), 1.5, 10.0, 2.0, 0,
+         {"MatrixSolver": 2, "NumerovSolver": 4, "FD5Solver": 4, "FGHSolver": "spectral"}),
+        ("3D HO L=1",             harmonic(1.0, 1.0), 2.5, 10.0, 2.0, 1,
+         {"MatrixSolver": 2, "NumerovSolver": 3, "FD5Solver": 4, "FGHSolver": 3}),
+        ("Coulomb 1S (mu=1,k=1)", coulomb(1.0, 1.0), -0.5, 30.0, 2.0, 0,
+         {"MatrixSolver": 2, "NumerovSolver": 2, "FD5Solver": 2, "FGHSolver": 2}),
+        ("Cornell 1S charmonium", V_CORNELL, ref[0] - 2 * M_C, 20.0, M_C, 0,
+         {"MatrixSolver": 2, "NumerovSolver": 2, "FD5Solver": 2, "FGHSolver": 2}),
     ]
-    for name, V, exact, rmax, m, L in cases:
-        for cls in (MatrixSolver, NumerovSolver, FGHSolver):
+    for name, V, exact, rmax, m, L, claims in cases:
+        for cls in (MatrixSolver, NumerovSolver, FD5Solver, FGHSolver):
             errs = [abs(lowest(cls, V, N, rmax, m, L) - exact) for N in Ns]
-            p_obs = observed_orders(errs, Ns)[-1]
             claim = claims[cls.__name__]
-            check(p_obs > claim - 0.5,
-                  f"{name:24s} {cls.__name__:14s} advertised O(h^{claim})",
+            if claim == "spectral":
+                check(max(errs) < 1e-9,
+                      f"{name:24s} {cls.__name__:14s} documented: spectral",
+                      f"max error over N={Ns}: {max(errs):.1e} GeV")
+                continue
+            p_obs = observed_orders(errs, Ns)[-1]
+            check(abs(p_obs - claim) < 0.35,
+                  f"{name:24s} {cls.__name__:14s} documented O(h^{claim})",
                   f"observed order {p_obs:.2f} ; error at N=200: {errs[1]:.2e} GeV")
 
     # ── 3. Published numbers ────────────────────────────────────────────────
@@ -143,18 +152,15 @@ def main() -> int:
     section("4. Cornell pot_type=3: spin-dependent terms")
     for (L, S, J, lab) in [(1, 1, 0, "3P0"), (1, 1, 1, "3P1")]:
         V3 = cornell(ALPHA, B, m1=M_C, m2=M_C, L=L, S=S, J=J, pot_type=3)
-        Es = [np.sort(MatrixSolver(N=N, rmax=20, r0=20 / N, m1=M_C, m2=M_C,
-                                   L=L, S=S, J=J).solve(V3).energies)[0]
+        Es = [MatrixSolver(N=N, rmax=20, m1=M_C, m2=M_C,
+                           L=L, S=S, J=J).solve(V3).energies[0]
               for N in (200, 400, 800)]
         check(min(Es) > 3.0,
-              f"{lab} bounded below (1/r^3 terms in H non-perturbatively)",
+              f"{lab} bounded below and grid-stable (pot_type=3)",
               f"E(N=200,400,800) = {', '.join(f'{e:.1f}' for e in Es)} GeV")
 
-    def code_T(L, J):                       # verbatim from potentials.cornell
-        if J == L + 1:  return -L / (6 * (2 * L + 3)) if L > 0 else 0.0
-        elif J == L:    return 1.0 / 6
-        elif J == L - 1: return (L + 1.0) / (6 * (2 * L - 1)) if L > 0 else 0.0
-        return 0.0
+    def code_T(L, J):                       # the library's tensor operator
+        return tensor_operator(L, 1, J)
 
     def bgs_T(L, J):                        # Barnes-Godfrey-Swanson PRD 72 054026
         if J == L + 1: return -L / (6 * (2 * L + 3))
@@ -165,11 +171,14 @@ def main() -> int:
         check(np.isclose(code_T(L, J), bgs_T(L, J)),
               f"<T> for 3{'SPDF'[L]}{J} (J = L-1)",
               f"code {code_T(L, J):+.4f} vs BGS {bgs_T(L, J):+.4f}")
-    # V(type 3) - V(type 2) must equal the BGS spin-orbit + tensor operator
+    # spin-orbit + tensor operator of type 3 (first-order perturbation V1)
+    # must equal the BGS form
     r = np.array([0.5, 1.0, 2.0])
     for (L, S, J, lab) in [(1, 1, 2, "3P2"), (1, 0, 1, "1P1")]:
         kw = dict(m1=M_C, m2=M_C, L=L, S=S, J=J)
-        dV = cornell(ALPHA, B, pot_type=3, **kw)(r) - cornell(ALPHA, B, pot_type=2, **kw)(r)
+        V3 = cornell(ALPHA, B, pot_type=3, **kw)
+        dV = (V3.perturbation(r) if V3.perturbation is not None else np.zeros_like(r)) \
+            + V3(r) - cornell(ALPHA, B, pot_type=2, **kw)(r)
         LS = 0.5 * (J * (J + 1) - L * (L + 1) - S * (S + 1))
         T = bgs_T(L, J) if S == 1 else 0.0
         expect = ((2 * ALPHA / r**3 - B / (2 * r)) * LS + 4 * ALPHA * T / r**3) / M_C**2
@@ -180,9 +189,10 @@ def main() -> int:
     # ── 5. Salpeter ─────────────────────────────────────────────────────────
     section("5. Spinless Salpeter")
 
-    def salpeter_consistent(N, rmax, L):
+    def salpeter_consistent(N, rmax, L):     # independent Numerov-basis construction
         h = rmax / N
-        r = h * np.arange(1, N + 1)
+        r = h * np.arange(1, N)
+        N = N - 1
         e1, e0 = np.ones(N - 1), np.ones(N)
         A = (np.diag(e1, -1) - 2 * np.diag(e0) + np.diag(e1, 1)) / h**2
         Bm = (np.diag(e1, -1) + 10 * np.diag(e0) + np.diag(e1, 1)) / 12
@@ -193,8 +203,7 @@ def main() -> int:
         return np.sort(eigh(T + np.diag(V_CORNELL(r)), eigvals_only=True))[0]
 
     for L in (1, 2):
-        lib = np.sort(SalpeterSolver(N=400, rmax=20, r0=20 / 400, m1=M_C, m2=M_C, L=L)
-                      .solve(V_CORNELL).energies)[0]
+        lib = SalpeterSolver(N=400, rmax=20, m1=M_C, m2=M_C, L=L).solve(V_CORNELL).energies[0]
         con = salpeter_consistent(400, 20, L)
         check(abs(lib - con) < 1e-3,
               f"L={L}: centrifugal term inside sqrt(m^2 + p_r^2 + L(L+1)/r^2)",
@@ -202,39 +211,43 @@ def main() -> int:
 
     R0 = []
     for N in (200, 400, 800):
-        res = SalpeterSolver(N=N, rmax=20, r0=20 / N, m1=M_C, m2=M_C).solve(V_CORNELL)
-        u = res.psi[np.argsort(res.energies)[0]]
-        R0.append((u[0] / res.r[0]) ** 2)
-    check(abs(R0[-1] / R0[-2] - 1) < 0.05,
-          "|R_1S(0)|^2 from Salpeter converges with N",
+        res = SalpeterSolver(N=N, rmax=20, m1=M_C, m2=M_C).solve(V_CORNELL)
+        R0.append((res.psi[0][0] / res.r[0]) ** 2)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        refused = np.isnan(res.psi_at_origin(0))
+    check(refused,
+          "psi_at_origin refuses Salpeter results (|R(0)|^2 undefined)",
           f"(u(r1)/r1)^2 at N=200,400,800 = {', '.join(f'{x:.2f}' for x in R0)} "
           "(diverges: Salpeter+Coulomb wf is singular at r=0)")
 
     # ── 6. Bound-state classification ───────────────────────────────────────
-    section("6. Bound-state detection (E < m1+m2+min(3, 2.5/mu))")
+    section("6. Bound-state detection (continuum threshold + box-leak test)")
     for name, step, n_true in [("Coulomb default", Coulomb(), 0),
                                ("WoodsSaxon default", WoodsSaxon(), 0),
                                ("Morse default", Morse(), 1)]:
         res = (PipeSchrod(m1=M_C, m2=M_C) >> step >> Grid() >> Solve("Matrix")).result
-        n_neg = int(np.sum(res.binding_energies_mev < 0))
+        n_neg = int(np.sum(res.energies < res.threshold))
         check(res.n_bound == n_true,
               f"{name}: number of bound states",
               f"reported {res.n_bound}, states with E < m1+m2: {n_neg}, exact: {n_true}")
 
     # ── 7. README / docs examples ───────────────────────────────────────────
     section("7. Documented examples")
-    osc = (PipeSchrod(m1=1.0) >> Harmonic(omega=1.0) >> Grid(N=200, rmax=10.0)
-           >> Solve("Matrix", "Numerov"))
-    got = osc.result.bound_energies[:3]
-    check(len(got) == 3 and np.allclose(got, [0.5, 1.5, 2.5], atol=1e-2),
-          "README 'Hello Quantum World' prints [0.5, 1.5, 2.5]",
-          f"code prints {np.round(got, 4)} (3D radial HO L=0 is 1.5, 3.5, 5.5 + rest mass)")
+    osc = (PipeSchrod(m1=2.0, m2=2.0) >> Harmonic(omega=1.0) >> Grid(N=200, rmax=10.0)
+           >> Solve("FGH"))
+    got = osc.result.bound_energies[:3] - osc.result.threshold
+    check(len(got) == 3 and np.allclose(got, [1.5, 3.5, 5.5], atol=1e-6),
+          "README 'Hello Quantum World' prints [1.5, 3.5, 5.5]",
+          f"code prints {np.round(got, 6)} (3D radial HO: w(2n + 3/2))")
     try:
-        PipeSchrod(m1=1.44) >> Cornell(alpha=ALPHA, b=B, pot_type=3, S=1, J=1)
+        (PipeSchrod(m1=1.44, m2=1.44, L=1, S=1, J=2)
+         >> Cornell(alpha=ALPHA, b=B, pot_type=3) >> Solve("Matrix"))
         ok = True
-    except TypeError:
+    except (TypeError, ValueError):
         ok = False
-    check(ok, "README Cornell(..., pot_type=3, S=1, J=1) runs", "raises TypeError")
+    check(ok, "README PipeSchrod(..., L=1, S=1, J=2) >> Cornell(pot_type=3) runs",
+          "raises an exception")
 
     # ── 8. Plot / observable helpers ────────────────────────────────────────
     section("8. Observables and plotting helpers")
@@ -332,7 +345,7 @@ def main() -> int:
         check(abs(got - expect[lab]) < 1e-3,
               f"V3 {lab}: pot_type=3 equals first-order (perturbative) BGS",
               f"repo {got:.4f} ; perturbative {expect[lab]:.4f} GeV "
-              f"(EEJP 2020 Table 2 prints the repo value; no 3P0 row)")
+              f"(EEJP 2020 Table 2 printed the old non-perturbative values)")
 
     # Yasser, Hassan, Nahool, J. Mod. Phys. 5, 1938 (2014): matrix Numerov,
     # bottomonium; the same table reappears in Open Access J. Phys. 2(3) (2018).
@@ -352,12 +365,13 @@ def main() -> int:
     mC, aC, bC, sC = 4.8087, 0.4040, 0.1620, 2.2927
     for (S, J, lab, Ep) in [(1, 0, "chi_b0(1P)", 9.8760), (1, 2, "chi_b2(1P)", 9.9320)]:
         p3 = (PipeSchrod(m1=mC, m2=mC, L=1, S=S, J=J)
-              >> Cornell(alpha=aC, b=bC, pot_type=3) >> Grid(N=200, rmax=20) >> Solve("Matrix"))
+              >> Cornell(alpha=aC, b=bC, sigma=sC, pot_type=3) >> Grid(N=200, rmax=20)
+              >> Solve("Matrix"))
         got = p3.result.bound_energies[0]
         check(abs(got - Ep) < 5e-3,
               f"East Eur. J. Phys. 2023 V_III {lab} via pot_type=3",
               f"paper {Ep:.4f} ; repo {got:.4f} GeV (first-order BGS gives "
-              f"{'9.8780' if J == 0 else '9.9337'}; repo default sigma, paper sigma={sC})")
+              f"{'9.8780' if J == 0 else '9.9337'})")
 
     # ── summary ─────────────────────────────────────────────────────────────
     n_fail = sum(not ok for ok, _ in _results)

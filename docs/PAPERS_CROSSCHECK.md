@@ -1,5 +1,7 @@
 # PipeSchrod vs. the Author's Published Work
 
+> **Status:** the Tier 1 recommendations of §6 have been applied (see [`CHANGELOG.md`](../CHANGELOG.md)). The repo now reproduces [P2] Table 2 at every grid size and the [P3] Table 14 Matrix column. Through the presets it reproduces the S-waves of [P4], [P6] and [P8]; it gives the corrected [P4] P-wave multiplet of §3, and matches [P8]'s P-waves to ≤ 6 MeV. `tests/test_physics.py` checks all of these. Sections 2–4 below describe the repo as it was (v1.1.5).
+
 This document checks PipeSchrod against the published papers it is built on, and checks those papers against the findings in [`THEORY_REVIEW.md`](THEORY_REVIEW.md). Every number marked ✓ or ✗ below was recomputed. Section 10 of `validation/validate_physics.py` turns the reproductions into regression checks.
 
 ---

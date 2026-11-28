@@ -21,7 +21,7 @@ matplotlib.rcParams.update({
 # ── Palette ───────────────────────────────────────────────────────────────────
 PAL  = ["#58a6ff","#ff7b72","#3fb950","#ffa657","#d2a8ff","#f78166"]
 BG   = "#0d1117"; GRID = "#21262d"; AX = "#8b949e"; TEXT = "#e6edf3"
-MC   = {"Matrix":"#58a6ff","Numerov":"#3fb950","FGH":"#ffa657","Salpeter":"#ff7b72"}
+MC   = {"Matrix":"#58a6ff","Numerov":"#3fb950","FD5":"#d2a8ff","FGH":"#ffa657","Salpeter":"#ff7b72"}
 
 
 def _dark(ax, title="", xl="", yl=""):
@@ -37,6 +37,14 @@ def _fig(nr=1, nc=1, w=9, h=5):
     fig, axes = plt.subplots(nr, nc, figsize=(w*nc, h*nr))
     fig.patch.set_facecolor(BG)
     return fig, axes
+
+def _level_ylim(V, eps):
+    """y-range showing the well bottom and every drawn level E − (m1+m2)."""
+    V = np.asarray(V)[np.isfinite(V)]
+    lo = max(float(np.min(V)), -5.5) if V.size else -1.0
+    hi = float(np.max(eps)) if len(eps) else (float(np.max(V)) if V.size else 1.0)
+    pad = 0.15 * max(hi - lo, 0.1)
+    return lo - pad, hi + pad
 
 def _save(fig, save_dir, name):
     if save_dir:
@@ -61,7 +69,7 @@ class SchrodPlotter:
             self._results = {result.method: result}
         elif isinstance(result, dict) and result:
             self._results = result
-            for m in ["FGH","Numerov","Matrix","Salpeter"]:
+            for m in ["Matrix","FGH","Numerov","FD5","Salpeter"]:
                 if m in result: self._single = result[m]; break
             else: self._single = next(iter(result.values()))
         else:
@@ -108,22 +116,22 @@ class SchrodPlotter:
         mask  = res.r <= r_cut
         fig, ax = _fig(1, 1, w=10, h=5); ax = fig.axes[0]
         col_V = PAL[0]
-        ax.plot(res.r[mask], res.potential[mask], color=col_V, lw=2.8,
-                label=f"V(r)  [{res.pot_name}]")
+        Vlab  = "V(r)" if res.L == 0 else "V_eff(r) = V + L(L+1)/2μr²"
+        ax.plot(res.r[mask], res.V_eff[mask], color=col_V, lw=2.8,
+                label=f"{Vlab}  [{res.pot_name}]")
         n = min(n_levels, res.n_bound)
+        eps = res.bound_energies[:n] - res.threshold       # same frame as V(r)
         for i in range(n):
-            E = float(res.bound_energies[i])
-            ax.axhline(E, color=PAL[i % len(PAL)], lw=1.5, ls="--", alpha=0.85,
-                       label=f"{res.state_label(i)}  E={E:.4f} GeV")
-        V_clip = res.potential[mask][np.isfinite(res.potential[mask])]
-        ax.set_ylim(max(float(np.nanmin(V_clip))*1.1, -5.5),
-                    float(res.bound_energies[n-1])*1.2 if n else 2.0)
+            ax.axhline(float(eps[i]), color=PAL[i % len(PAL)], lw=1.5, ls="--", alpha=0.85,
+                       label=f"{res.state_label(i)}  E={res.bound_energies[i]:.4f} GeV")
+        ax.set_ylim(*_level_ylim(res.V_eff[mask], eps))
         ax.set_xlim(0, r_cut)
         ax.axhline(0, color=AX, lw=0.7, ls=":", alpha=0.4)
-        ax.axhline(res.threshold, color="#d2a8ff", lw=1.2, ls=":",
-                   alpha=0.6, label=f"Threshold {res.threshold:.4f} GeV")
+        if not res.confining and np.isfinite(res.V_inf):
+            ax.axhline(res.V_inf, color="#d2a8ff", lw=1.2, ls=":", alpha=0.6,
+                       label=f"Continuum V(∞) = {res.V_inf:.3f} GeV")
         _dark(ax, f"Potential & Bound-State Levels  [{res.method}]",
-              "r  (GeV⁻¹)", "V(r) / Eₙ  (GeV)")
+              "r  (GeV⁻¹)", "V(r),  Eₙ − (m₁+m₂)  (GeV)")
         ax.legend(fontsize=9, facecolor="#111b2b", edgecolor=GRID, labelcolor=TEXT, ncol=2)
         plt.tight_layout()
         _save(fig, self.save_dir, "potential_levels.png")
@@ -144,7 +152,7 @@ class SchrodPlotter:
             ax.text(ni, float(E)+0.04, f"{float(E):.4f}",
                     ha="center", va="bottom", color=TEXT, fontsize=9, fontweight="bold")
         ax.axhline(res.threshold, color="#d2a8ff", lw=1.8, ls="--",
-                   label=f"Threshold {res.threshold:.4f} GeV")
+                   label=f"m₁+m₂ = {res.threshold:.4f} GeV")
         ax.set_xticks(ns)
         _dark(ax, f"Mass Spectrum  [{res.method}  ·  {res.pot_name}]",
               "Principal quantum number  n", "Meson mass  (GeV)")
@@ -193,7 +201,7 @@ class SchrodPlotter:
                    edgecolor="#ffffff22", label=method)
         first = next(iter(self._results.values()))
         ax.axhline(first.threshold, color="#d2a8ff", lw=1.5, ls="--",
-                   alpha=0.7, label=f"Threshold {first.threshold:.4f} GeV")
+                   alpha=0.7, label=f"m₁+m₂ = {first.threshold:.4f} GeV")
         ax.set_xticks(ns)
         _dark(ax, "Energy Spectrum Comparison  —  All Methods",
               "Principal quantum number  n", "Meson mass  (GeV)")
@@ -206,9 +214,9 @@ class SchrodPlotter:
 
     def convergence(self, solver_classes=None, potential_fn=None,
                     N_values=None, n_state=0, m1=1.4495, m2=1.4495, L=0):
-        from .solvers import MatrixSolver, NumerovSolver, FGHSolver
+        from .solvers import MatrixSolver, NumerovSolver, FD5Solver, FGHSolver
         from .potentials import cornell as _c
-        solver_classes = solver_classes or [MatrixSolver, NumerovSolver, FGHSolver]
+        solver_classes = solver_classes or [MatrixSolver, NumerovSolver, FD5Solver, FGHSolver]
         potential_fn   = potential_fn or _c(m1=m1, m2=m2)
         N_values       = N_values or [30,50,75,100,125,150,175,200,250,300]
         fig, ax = _fig(1, 1, w=10, h=5); ax = fig.axes[0]
@@ -234,9 +242,12 @@ class SchrodPlotter:
                                m1=1.4495, m2=1.4495,
                                base_alpha=0.5317, base_b=0.1497):
         from .potentials import cornell as _c
-        from .solvers import FGHSolver
-        values = values or np.linspace(0.3, 0.8, 6) if param=="alpha" \
-                           else np.linspace(0.05, 0.35, 6)
+        from .solvers import MatrixSolver
+        if param not in ("alpha", "b"):
+            raise ValueError(f"param must be 'alpha' or 'b', got {param!r}.")
+        if values is None:
+            values = np.linspace(0.3, 0.8, 6) if param == "alpha" else np.linspace(0.05, 0.35, 6)
+        values = np.asarray(values, dtype=float)
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
         fig.patch.set_facecolor(BG)
         r_ref = np.linspace(0.1, 12, 300)
@@ -250,7 +261,7 @@ class SchrodPlotter:
             msk = np.isfinite(Vp) & (Vp > -6) & (Vp < 4)
             ax1.plot(r_ref[msk], Vp[msk], color=col, lw=2,
                      label=f"{param}={float(val):.3f}")
-            res = FGHSolver(N=150, rmax=20.0, m1=m1, m2=m2).solve(Vf)
+            res = MatrixSolver(N=200, rmax=20.0, m1=m1, m2=m2).solve(Vf)
             E1s.append(float(res.bound_energies[0]) if res.n_bound > 0 else np.nan)
         _dark(ax1, f"V(r) sensitivity to {param}",
               "r  (GeV⁻¹)", "V(r)  (GeV)")
@@ -297,17 +308,17 @@ class SchrodPlotter:
         # top-right: potential + levels
         ax2 = fig.add_subplot(gs[0, 1]); ax2.set_facecolor(BG)
         r_p = res.r[res.r <= min(res.rmax, 12)]
-        V_p = res.potential[:len(r_p)]
-        ax2.plot(r_p, V_p, color=PAL[0], lw=2.5, label="V(r)")
+        V_p = res.V_eff[:len(r_p)]
+        ax2.plot(r_p, V_p, color=PAL[0], lw=2.5,
+                 label="V(r)" if res.L == 0 else "V_eff(r)")
+        eps = res.bound_energies[:n] - res.threshold
         for i in range(n):
-            E   = float(res.bound_energies[i])
-            ax2.axhline(E, color=PAL[i%len(PAL)], lw=1.4, ls="--", alpha=0.8,
-                        label=f"{res.state_label(i)} = {E:.4f}")
-        V_min = max(float(np.nanmin(V_p[np.isfinite(V_p)]))*1.1, -5.5)
-        ax2.set_ylim(V_min, float(res.bound_energies[n-1])*1.2)
+            ax2.axhline(float(eps[i]), color=PAL[i%len(PAL)], lw=1.4, ls="--", alpha=0.8,
+                        label=f"{res.state_label(i)} = {res.bound_energies[i]:.4f}")
+        ax2.set_ylim(*_level_ylim(V_p, eps))
         ax2.set_xlim(0, min(res.rmax, 12))
         ax2.axhline(0, color=AX, lw=0.7, ls=":", alpha=0.4)
-        _dark(ax2,"Potential  &  Energy Levels","r  (GeV⁻¹)","V(r) / Eₙ  (GeV)")
+        _dark(ax2,"Potential  &  Energy Levels","r  (GeV⁻¹)","V(r),  Eₙ − (m₁+m₂)  (GeV)")
         ax2.legend(fontsize=8, facecolor="#111b2b", edgecolor=GRID, labelcolor=TEXT, ncol=2)
 
         # bot-left: probability densities
@@ -332,7 +343,7 @@ class SchrodPlotter:
             ax4.text(ni, float(E)+0.035, f"{float(E):.4f}",
                      ha="center", va="bottom", color=TEXT, fontsize=8, fontweight="bold")
         ax4.axhline(res.threshold, color="#d2a8ff", lw=1.8, ls="--",
-                    label=f"Threshold {res.threshold:.4f} GeV")
+                    label=f"m₁+m₂ = {res.threshold:.4f} GeV")
         ax4.set_xticks(ns)
         _dark(ax4,"Mass Spectrum","n","Meson mass  (GeV)")
         ax4.legend(fontsize=9, facecolor="#111b2b", edgecolor=GRID, labelcolor=TEXT)
