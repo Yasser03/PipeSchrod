@@ -102,4 +102,4 @@ The PipeSchrod Interactive Lab is designed to make quantum mechanics exploration
 
 ---
 
-**Created by**: [Dr. Yasser Mustafa](https://www.linkedin.com/in/yasser-mustafa-ai/)
+**Created by**: [Dr. Yasser Mustafa (A. M. Yasser)](https://www.linkedin.com/in/yasser-mustafa-ai/)

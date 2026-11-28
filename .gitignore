@@ -26,3 +26,9 @@ pipeschrod_output/
 *.csv
 *.json
 *.png
+
+# Article figures are tracked
+!docs/article/*.png
+
+# Test cache
+.pytest_cache/

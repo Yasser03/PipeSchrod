@@ -134,19 +134,25 @@ def main() -> int:
                   f"observed order {p_obs:.2f} ; error at N=200: {errs[1]:.2e} GeV")
 
     # ── 3. Published numbers ────────────────────────────────────────────────
-    section("3. Article results table (pipeschrod_medium_article.md, N=200)")
-    article = {"Matrix": 3.1024, "Numerov": 3.0975, "FGH": 3.0974, "Salpeter": 3.0821}
+    section("3. Article results table (pipeschrod_medium_article.md, §10, N=200)")
+    article = {"Matrix": [3.0425, 3.6470, 4.0618], "Numerov": [3.0431, 3.6476, 4.0627],
+               "FD5": [3.0431, 3.6476, 4.0627], "FGH": [3.0431, 3.6476, 4.0627]}
     p = (PipeSchrod(m1=M_C, m2=M_C) >> Cornell(alpha=ALPHA, b=B)
          >> Grid(N=200, rmax=20.0) >> Solve("all"))
     for meth, claimed in article.items():
-        got = p[meth].bound_energies[0]
-        check(abs(got - claimed) < 5e-4,
-              f"1S {meth:8s} article {claimed:.4f} GeV",
-              f"code gives {got:.4f} GeV (converged model value {ref[0]:.5f})")
-    shift = (p["Salpeter"].bound_energies[0] - p["FGH"].bound_energies[0]) * 1e3
-    check(abs(shift + 15) < 5,
-          "Article: Salpeter lowers 1S by ~15 MeV",
-          f"code gives {shift:.1f} MeV (solver docstring says ~70 MeV)")
+        got = p[meth].bound_energies[:3]
+        check(np.allclose(got, claimed, atol=6e-5),
+              f"1S/2S/3S {meth:8s} article {claimed}",
+              f"code gives {np.round(got, 4)} (converged model values {np.round(ref[:3], 5)})")
+    sal = SalpeterSolver(N=1600, rmax=20.0, m1=M_C, m2=M_C).solve(V_CORNELL).energies[:3]
+    check(np.allclose(sal, [2.9643, 3.5587, 3.9521], atol=6e-5)
+          and abs(p["Salpeter"].bound_energies[0] - 2.9692) < 6e-5,
+          "Article Salpeter column (N=1600) and 1S at N=200 (2.9692)",
+          f"code gives {np.round(sal, 4)} and {p['Salpeter'].bound_energies[0]:.4f}")
+    shift = (sal[0] - ref[0]) * 1e3
+    check(abs(shift + 78) < 1,
+          "Article: Salpeter lowers 1S by ~78 MeV",
+          f"code gives {shift:.1f} MeV (Salpeter N=1600 vs converged Schrödinger)")
 
     # ── 4. Cornell type 3 (spin-orbit + tensor) ─────────────────────────────
     section("4. Cornell pot_type=3: spin-dependent terms")

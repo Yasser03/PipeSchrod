@@ -5,7 +5,7 @@
 ║                                                                      ║
 ║   Methods : Matrix · Numerov · FD5 · FGH · Salpeter                 ║
 ║   Syntax  : system >> potential >> grid >> solve >> plot             ║
-║   Author  : Dr. Yasser Mustafa                                       ║
+║   Author  : A. M. Yasser (Yasser Mustafa)                            ║
 ╚══════════════════════════════════════════════════════════════════════╝
 
 Minimal usage
@@ -35,8 +35,8 @@ from .result    import SchrodResult
 from .plotter   import SchrodPlotter
 from .reporter  import SchrodReporter
 
-__version__ = "1.1.5"
-__author__  = "Dr. Yasser Mustafa"
+__version__ = "1.2.0"
+__author__  = "A. M. Yasser (Yasser Mustafa)"
 
 __all__ = [
     # ── Core pipe object ──────────────────────────────────────────────

@@ -2,7 +2,7 @@
 
 **Pipe Your Quantum Mechanics Naturally**
 
-[![PyPI version](https://img.shields.io/badge/pypi-v1.1.4-blue?logo=pypi&logoColor=white)](https://pypi.org/project/pipeschrod/)
+[![PyPI version](https://img.shields.io/badge/pypi-v1.2.0-blue?logo=pypi&logoColor=white)](https://pypi.org/project/pipeschrod/)
 [![Python version](https://img.shields.io/badge/python-3.8+-blue?logo=python&logoColor=white)](https://pypi.org/project/pipeschrod/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow?logo=opensourceinitiative&logoColor=white)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/status-active-green?logo=github&logoColor=white)](https://github.com/Yasser03/pipeschrod)
@@ -343,16 +343,29 @@ PipeSchrod is part of the **Pipe** ecosystem emphasizing readable, pipeline-cent
 
 ## 📝 How to Cite
 
-If you use PipeSchrod in your research or educational materials, please cite it as follows:
+If you use PipeSchrod in your research or educational materials, please cite the software (GitHub's **"Cite this repository"** button reads [`CITATION.cff`](CITATION.cff)):
 
 ```bibtex
 @software{pipeschrod,
-  author = {Mustafa, Yasser},
-  title = {PipeSchrod: Pipe Your Quantum Mechanics Naturally},
-  url = {https://github.com/Yasser03/PipeSchrod},
-  year = {2026}
+  author  = {Yasser, A. M.},
+  title   = {PipeSchrod: Pipe-chained matrix solvers for the radial Schr{\"o}dinger and spinless Salpeter equations},
+  version = {1.2.0},
+  year    = {2026},
+  url     = {https://github.com/Yasser03/PipeSchrod}
 }
 ```
+
+Please also cite the papers behind the methods and parameter sets you use:
+
+| Feature | Reference |
+|---|---|
+| Matrix method; presets `AliYasser2015_V1`, `AliYasser2015_V2` | M. S. Ali, A. M. Yasser, G. S. Hassan, Ch. C. Moustakidis, *Quantum Phys. Lett.* **5**, 7 (2016), [doi:10.18576/qpl/050102](https://doi.org/10.18576/qpl/050102); [arXiv:1502.06569](https://arxiv.org/abs/1502.06569) |
+| Matrix vs matrix Numerov; preset `Yasser2020_V3` | A. M. Yasser, G. S. Hassan, S. K. Elshamndy, M. S. Ali, [arXiv:2010.07436](https://arxiv.org/abs/2010.07436) (2020); T. A. Nahool, A. M. Yasser, M. Anwar, G. A. Yahya, *East Eur. J. Phys.* **3**, 31 (2020), [doi:10.26565/2312-4334-2020-3-04](https://doi.org/10.26565/2312-4334-2020-3-04) |
+| Matrix Numerov method | A. M. Yasser, T. A. Nahool, *Open Access J. Phys.* **2**(3), 1 (2018), [doi:10.22259/2637-5826.0203001](https://doi.org/10.22259/2637-5826.0203001); M. S. Ali *et al.*, *J. Radiat. Res. Appl. Sci.* **13**, 226 (2020), [doi:10.1080/16878507.2020.1723949](https://doi.org/10.1080/16878507.2020.1723949); M. Pillai, J. Goglio, T. G. Walker, *Am. J. Phys.* **80**, 1017 (2012), [doi:10.1119/1.4748813](https://doi.org/10.1119/1.4748813) |
+| Bottomonium, r_rms and β; preset `Yasser2014_bottomonium` | A. M. Yasser, G. S. Hassan, T. A. Nahool, *J. Mod. Phys.* **5**, 1938 (2014), [doi:10.4236/jmp.2014.517188](https://doi.org/10.4236/jmp.2014.517188); [arXiv:1410.5005](https://arxiv.org/abs/1410.5005) |
+| Presets `Hapareer2023_VI/VII/VIII` | M. I. Hapareer, M. Allosh, G. S. Hassan, A. M. Yasser, *East Eur. J. Phys.* **2**, 348 (2023), [doi:10.26565/2312-4334-2023-2-41](https://doi.org/10.26565/2312-4334-2023-2-41) |
+| FGH and Salpeter kinetic matrix | D. T. Colbert, W. H. Miller, *J. Chem. Phys.* **96**, 1982 (1992), [doi:10.1063/1.462100](https://doi.org/10.1063/1.462100); C. C. Marston, G. G. Balint-Kurti, *J. Chem. Phys.* **91**, 3571 (1989), [doi:10.1063/1.456888](https://doi.org/10.1063/1.456888) |
+| Spin-orbit and tensor operators (`pot_type=3`) | T. Barnes, S. Godfrey, E. S. Swanson, *Phys. Rev. D* **72**, 054026 (2005), [doi:10.1103/PhysRevD.72.054026](https://doi.org/10.1103/PhysRevD.72.054026) |
 
 ---
 
@@ -363,24 +376,27 @@ If PipeSchrod helps your research or calculations, please consider giving it a s
 
 ## 📈 Roadmap
 
-### Current (v1.1.1)
-- ✅ Dashboard Bugfix Release: Corrected CLI path resolution
-- ✅ Integrated Dashboard into the core package structure
-- ✅ Modern PyPI Package structure (`pyproject.toml`)
-- ✅ Standard non-relativistic solvers (Matrix, Numerov, FGH)
-- ✅ Spinless Salpeter
-- ✅ Matplotlib auto-dashboard capabilities
-- ✅ 5 native potential models
+### Current (v1.2.0) — physics corrections ([CHANGELOG](CHANGELOG.md))
+- ✅ Grid with walls at r = 0 and rmax, as in the published papers
+- ✅ Spin-orbit and tensor terms as first-order mass shifts, with the corrected tensor operator
+- ✅ Five solvers: Matrix, Numerov, FD5, a genuine sine-basis FGH, and spinless Salpeter
+- ✅ Physical bound-state criterion and published parameter presets
+- ✅ Test suite reproducing the published tables; citation metadata (`CITATION.cff`)
 
-### Upcoming (v1.2.0)
+### Previously (v1.1.x)
+- ✅ Interactive Streamlit lab (`pipeschrod-lab`), PyPI packaging, matplotlib dashboards, 5 potential models
+
+### Upcoming
+- [ ] Richardson extrapolation option for 𝒪(h⁴) accuracy on Coulombic potentials.
+- [ ] ³P₀ (quark-pair-creation) strong-decay module and leptonic widths.
+- [ ] Unequal-mass spin-dependent terms (heavy-light mesons, B_c).
 - [ ] Direct Plotly integration for interactive charts.
-- [ ] Distributed batch solving for massive variable sweeps.
-- [ ] Expanded potential library (Hulthén, Yukaua).
+- [ ] Expanded potential library (Hulthén, Yukawa).
 
 ---
 
 ## 👨‍💻 Author
-**Dr. Yasser Mustafa**
+**Dr. Yasser Mustafa** (publishes as **A. M. Yasser**)
 
 *AI & Data Science Specialist | Theoretical Physics PhD*
 

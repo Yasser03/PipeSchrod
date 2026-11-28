@@ -129,7 +129,7 @@ Welcome to the **PipeSchrod Lab**. This interactive environment allows you to de
 
 *   **GitHub**: [Yasser03/PipeSchrod](https://github.com/Yasser03/PipeSchrod)
 *   **PyPI**: [pipeschrod](https://pypi.org/project/pipeschrod/)
-*   **Created by**: [Dr. Yasser Mustafa](https://www.linkedin.com/in/yasser-mustafa-ai/)
+*   **Created by**: [Dr. Yasser Mustafa (A. M. Yasser)](https://www.linkedin.com/in/yasser-mustafa-ai/)
 
 ---
 
