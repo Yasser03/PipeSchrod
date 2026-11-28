@@ -334,6 +334,31 @@ def main() -> int:
               f"repo {got:.4f} ; perturbative {expect[lab]:.4f} GeV "
               f"(EEJP 2020 Table 2 prints the repo value; no 3P0 row)")
 
+    # Yasser, Hassan, Nahool, J. Mod. Phys. 5, 1938 (2014): matrix Numerov,
+    # bottomonium; the same table reappears in Open Access J. Phys. 2(3) (2018).
+    mB, aB, bB, sB = 4.8097, 0.4036, 0.1624, 2.4948
+    for (S, J, lab, Ep, rp) in [(1, 1, "Upsilon(1S)", 9.458, 1.0998),
+                                (0, 0, "eta_b(1S)", 9.393, 1.01356)]:
+        res = NumerovSolver(N=200, rmax=20, m1=mB, m2=mB, L=0, S=S, J=J).solve(
+            cornell(aB, bB, m1=mB, m2=mB, L=0, S=S, J=J, pot_type=2, sigma=sB))
+        i0 = np.argsort(res.energies)[0]
+        rms = float(np.sqrt(np.sum(res.r**2 * res.psi[i0]**2) * res.h))
+        check(abs(res.energies[i0] - Ep) < 6e-4 and abs(rms - rp) < 2e-3,
+              f"J. Mod. Phys. 2014 Table 1 {lab}: mass and r_rms",
+              f"paper {Ep} GeV, r_rms {rp} ('fm' in paper, GeV^-1 in fact) ; "
+              f"repo {res.energies[i0]:.4f} GeV, r_rms {rms:.4f} GeV^-1")
+
+    # Hapareer, Allosh, Hassan, Yasser, East Eur. J. Phys. 2, 348 (2023), V_III
+    mC, aC, bC, sC = 4.8087, 0.4040, 0.1620, 2.2927
+    for (S, J, lab, Ep) in [(1, 0, "chi_b0(1P)", 9.8760), (1, 2, "chi_b2(1P)", 9.9320)]:
+        p3 = (PipeSchrod(m1=mC, m2=mC, L=1, S=S, J=J)
+              >> Cornell(alpha=aC, b=bC, pot_type=3) >> Grid(N=200, rmax=20) >> Solve("Matrix"))
+        got = p3.result.bound_energies[0]
+        check(abs(got - Ep) < 5e-3,
+              f"East Eur. J. Phys. 2023 V_III {lab} via pot_type=3",
+              f"paper {Ep:.4f} ; repo {got:.4f} GeV (first-order BGS gives "
+              f"{'9.8780' if J == 0 else '9.9337'}; repo default sigma, paper sigma={sC})")
+
     # ── summary ─────────────────────────────────────────────────────────────
     n_fail = sum(not ok for ok, _ in _results)
     print(f"\n{'=' * 78}\n{len(_results) - n_fail} passed, {n_fail} failed\n{'=' * 78}")

@@ -7,9 +7,9 @@
 2. a converged reference for the flagship Cornell charmonium model (3-point FD at N = 4000/8001/16003 plus two Richardson steps, stable to < 10⁻⁹ GeV and independent of `rmax` = 20 or 30), and
 3. the published spin-dependent potential formulas (Barnes, Godfrey & Swanson, *PRD* 72, 054026 (2005), hereafter **BGS**).
 
-**Reproduce:** `MPLBACKEND=Agg python validation/validate_physics.py`. It takes about 10 s, prints PASS/FAIL for every item below and exits with the number of failures. Currently it reports **12 passed, 40 failed** (sections 1–9 cover this review; section 10 covers the papers cross-check). Once fixes land, it serves as a regression test.
+**Reproduce:** `MPLBACKEND=Agg python validation/validate_physics.py`. It takes about 10 s, prints PASS/FAIL for every item below and exits with the number of failures. Currently it reports **14 passed, 42 failed** (sections 1–9 cover this review; section 10 covers the papers cross-check). Once fixes land, it serves as a regression test.
 
-> **Update:** see [`PAPERS_CROSSCHECK.md`](PAPERS_CROSSCHECK.md) for a cross-check of the repo against the author's published papers (arXiv:1410.5005, 1502.06569, 2010.07436; East Eur. J. Phys. 2020). The papers confirm A1, B1 and B2: their grid puts the walls at 0 and R_max, they treat spin-orbit and tensor terms perturbatively, and they include 1/m² and the minus sign in the tensor term. That document's §6 supersedes the priority list in §F below.
+> **Update:** see [`PAPERS_CROSSCHECK.md`](PAPERS_CROSSCHECK.md) for a cross-check of the repo against the author's published papers (arXiv:1410.5005, 1502.06569, 2010.07436; J. Mod. Phys. 2014; Open Access J. Phys. 2018; East Eur. J. Phys. 2020 and 2023). The papers confirm A1, B1 and B2: their grid puts the walls at 0 and R_max, they treat spin-orbit and tensor terms perturbatively, and they include 1/m² and the minus sign in the tensor term. That document's §6 supersedes the priority list in §F below.
 
 Converged reference, Cornell type 1 (α = 0.5317, b = 0.1497 GeV², m_c = 1.4495 GeV, L = 0):
 
