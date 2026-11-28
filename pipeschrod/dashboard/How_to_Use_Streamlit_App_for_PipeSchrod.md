@@ -53,26 +53,26 @@ python -m pipeschrod.cli
 
 ### 1. **System Configuration**
 Set the physical properties of your quantum system in the sidebar:
-*   **Masses ($`m_1, m_2`$):** Define the constituent masses (e.g., 1.4495 GeV for charm quarks).
-*   **Quantum Numbers:** Adjust orbital ($`L`$), spin ($`S \in \{0,1\}`$) and total angular momentum ($`\lvert L-S\rvert \le J \le L+S`$); invalid combinations are reported as an error.
+*   **Masses (m₁, m₂):** Define the constituent masses (e.g., 1.4495 GeV for charm quarks).
+*   **Quantum Numbers:** Adjust orbital (L), spin (S ∈ {0,1}) and total angular momentum (|L−S| ≤ J ≤ L+S); invalid combinations are reported as an error.
 
 ### 2. **Potential Model Selection**
 Choose from five industry-standard physical models:
-*   **Cornell**: Standard funnel potential for quarkonium, $`V(r) = -\frac{4\alpha}{3r} + b\,r`$, with optional hyperfine (type 2) and spin-orbit + tensor (type 3) terms, or a published parameter set.
-*   **Harmonic Oscillator**: Exactly solvable benchmark, $`V(r) = \tfrac12\mu\omega^2r^2`$.
-*   **Coulomb**: Hydrogen-like systems, $`V(r) = -Z\alpha_{\rm em}/r`$.
+*   **Cornell**: Standard funnel potential for quarkonium, V(r) = −4α/(3r) + b r, with optional hyperfine (type 2) and spin-orbit + tensor (type 3) terms, or a published parameter set.
+*   **Harmonic Oscillator**: Exactly solvable benchmark, V(r) = ½μω²r².
+*   **Coulomb**: Hydrogen-like systems, V(r) = −Zαₑₘ/r.
 *   **Woods-Saxon**: Phenomenological nuclear well model.
 *   **Morse**: Diatomic molecular vibration model.
 
 ### 3. **Numerical Solvers**
 Select one or more advanced numerical methods to compute the spectrum:
-*   **Matrix** (default): 3-point finite difference, $`\mathcal{O}(h^2)`$. The most accurate choice for Coulomb/Cornell potentials.
+*   **Matrix** (default): 3-point finite difference, 𝒪(h²). The most accurate choice for Coulomb/Cornell potentials.
 *   **FGH (Fourier Grid Hamiltonian)**: Sine-basis Fourier grid; spectrally accurate for smooth potentials such as the harmonic oscillator.
-*   **Numerov**: Matrix Numerov, $`\mathcal{O}(h^4)`$ for potentials regular at the origin.
-*   **FD5**: 5-point finite difference with ghost-point boundary correction, $`\mathcal{O}(h^4)`$ for regular potentials.
-*   **Spinless Salpeter**: Relativistic kinetic energy $`\sqrt{m_1^2+p^2} + \sqrt{m_2^2+p^2}`$ for heavy systems.
+*   **Numerov**: Matrix Numerov, 𝒪(h⁴) for potentials regular at the origin.
+*   **FD5**: 5-point finite difference with ghost-point boundary correction, 𝒪(h⁴) for regular potentials.
+*   **Spinless Salpeter**: Relativistic kinetic energy √(m₁²+p²) + √(m₂²+p²) for heavy systems.
 
-For potentials with a $`1/r`$ term (Coulomb, Cornell), every grid method converges as $`\mathcal{O}(h^2)`$. For the Cornell model you can also pick a published parameter set from the *Published parameter set* menu.
+For potentials with a 1/r term (Coulomb, Cornell), every grid method converges as 𝒪(h²). For the Cornell model you can also pick a published parameter set from the *Published parameter set* menu.
 
 ### 4. **Visualization Suite**
 Explore your results through interactive tabs:
